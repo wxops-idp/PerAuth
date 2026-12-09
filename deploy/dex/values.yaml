@@ -1,0 +1,13 @@
+# The dexidp chart on a local control plane: no ingress or TLS, the issuer is the in-cluster Service. The password grant is on so the e2e tests can log in.
+externalSecretDefaults:
+  refreshInterval: 1m
+  secretStoreRef:
+    name: vault-platform
+    kind: ClusterSecretStore
+dynamicConfig:
+  refreshInterval: 10s
+  base:
+    issuer: http://dex.wxops-platform.svc:5556
+    oauth2:
+      skipApprovalScreen: true
+      passwordConnector: local

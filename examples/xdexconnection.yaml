@@ -1,0 +1,12 @@
+# The Dex the W'xOps dexidp chart installed. The issuer must match the chart's dynamicConfig.base.issuer; the rest are the chart's defaults.
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexConnection
+metadata:
+  name: dex
+spec:
+  issuer: https://dex.example.com
+  namespace: wxops-platform
+  configExternalSecret: dex-config
+  secretStoreRef:
+    name: vault-platform
+  prefix: dex

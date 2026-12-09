@@ -1,0 +1,105 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xdexstaticpasswords.wxops.cloud
+spec:
+  group: wxops.cloud
+  scope: Cluster
+  names:
+    kind: XDexStaticPassword
+    plural: xdexstaticpasswords
+    categories: [wxops]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - {name: Email, type: string, jsonPath: .spec.email}
+        - {name: Ready, type: boolean, jsonPath: .status.ready}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [connectionRef, email, username]
+              description: A local Dex user, for break-glass and sandboxes. Written to <prefix>/users/<username>.
+              x-kubernetes-validations:
+                - rule: "!has(self.password) || self.password.source != 'secretRef' || has(self.password.secretRef)"
+                  message: "password.source secretRef needs password.secretRef"
+              properties:
+                connectionRef:
+                  type: object
+                  required: [name]
+                  description: The XDexConnection — which Dex.
+                  properties:
+                    name:
+                      type: string
+                      maxLength: 253
+                      description: Its name. Written into the record's store and key prefix.
+                email:
+                  type: string
+                  maxLength: 254
+                  pattern: "^[^@\\s\"]+@[^@\\s\"]+$"
+                  description: What the user types to log in, and the email claim of their tokens. Written into the record's email.
+                username:
+                  type: string
+                  maxLength: 63
+                  pattern: "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$"
+                  description: >-
+                    The user's name in Dex, such as breakglass. Written into: the record key <prefix>/users/<username>, the record's username,
+                    and the name claim.
+                  x-kubernetes-validations:
+                    - {rule: "self == oldSelf", message: "username is immutable"}
+                userID:
+                  type: string
+                  maxLength: 63
+                  pattern: "^[A-Za-z0-9._-]+$"
+                  description: Dex's stable ID for the user, part of their token's subject. Written into the record's userID; defaults to username.
+                groups:
+                  type: array
+                  maxItems: 16
+                  items: {type: string, maxLength: 100, pattern: "^[^\"\\\\]+$"}
+                  description: >-
+                    Groups in the user's tokens, such as acme:platform — keep this short and reviewed. Written into the record's groups.
+                password:
+                  type: object
+                  default: {}
+                  description: Where the password comes from. PerAuth never reads it; External Secrets Operator moves its bcrypt hash.
+                  properties:
+                    source:
+                      type: string
+                      enum: [generate, secretRef]
+                      default: generate
+                      description: >-
+                        generate — External Secrets Operator generates a password once, into the Secret user-<name>-<generation> in Dex's
+                        namespace, with its bcrypt hash; secretRef — an existing Secret holding a bcrypt hash, never a plain password. Written
+                        into: the record's hash.
+                    secretRef:
+                      type: object
+                      required: [namespace, name]
+                      description: With source secretRef, the Secret holding the bcrypt hash.
+                      properties:
+                        namespace: {type: string, maxLength: 63, description: 'The Secret''s namespace.'}
+                        name: {type: string, maxLength: 253, description: 'The Secret''s name.'}
+                        key: {type: string, default: hash, maxLength: 253, description: 'The key holding the hash.'}
+                    generation:
+                      type: integer
+                      minimum: 1
+                      default: 1
+                      description: Bump to generate a new password. Written into the generated Secret's name.
+            status:
+              type: object
+              properties:
+                created: {type: boolean, description: 'Everything it composes exists.'}
+                ready: {type: boolean, description: 'The record is in the store.'}
+                synced: {type: boolean, description: 'False when the record could not be written; syncMessage says why.'}
+                syncMessage: {type: string, description: 'Why it is not synced or not ready, in one line.'}
+                recordKey: {type: string, description: 'Where the record is in the store: <prefix>/users/<username>.'}
+                secretRef:
+                  type: object
+                  description: The Secret holding the credential — with source generate, keys password and hash.
+                  properties:
+                    namespace: {type: string, description: 'The Secret''s namespace.'}
+                    name: {type: string, description: 'The Secret''s name.'}

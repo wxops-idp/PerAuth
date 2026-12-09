@@ -1,0 +1,125 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xdexclients.wxops.cloud
+spec:
+  group: wxops.cloud
+  scope: Cluster
+  names:
+    kind: XDexClient
+    plural: xdexclients
+    categories: [wxops]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - {name: Client, type: string, jsonPath: .spec.clientID}
+        - {name: Ready, type: boolean, jsonPath: .status.ready}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [connectionRef, clientID, redirectURIs]
+              description: An application that logs in through Dex — Grafana, Argo CD, OpenBao, Pinniped. Written to <prefix>/clients/<clientID>.
+              x-kubernetes-validations:
+                - rule: "!has(self.public) || !self.public || !has(self.secret) || self.secret.source == 'generate'"
+                  message: "a public client has no secret"
+                - rule: "!has(self.secret) || self.secret.source != 'secretRef' || has(self.secret.secretRef)"
+                  message: "secret.source secretRef needs secret.secretRef"
+              properties:
+                connectionRef:
+                  type: object
+                  required: [name]
+                  description: The XDexConnection — which Dex.
+                  properties:
+                    name:
+                      type: string
+                      maxLength: 253
+                      description: Its name. Written into the record's store and key prefix, and the delivered Secret's issuer.
+                clientID:
+                  type: string
+                  maxLength: 63
+                  pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+                  description: >-
+                    The OAuth client ID, such as grafana — also the audience of its tokens. Written into: the record key
+                    <prefix>/clients/<clientID>, the record's id, and client-id of the generated and delivered Secrets.
+                  x-kubernetes-validations:
+                    - {rule: "self == oldSelf", message: "clientID is immutable"}
+                displayName:
+                  type: string
+                  maxLength: 100
+                  description: The application's name on Dex's consent page. Written into the record's name; defaults to clientID.
+                redirectURIs:
+                  type: array
+                  description: >-
+                    Where Dex may send a user back after login — the application's OIDC callback, such as
+                    https://grafana.example.com/login/generic_oauth. Written into the record's redirectURIs.
+                  minItems: 1
+                  maxItems: 16
+                  items: {type: string, maxLength: 512, pattern: "^[a-z][a-z0-9+.-]*://"}
+                public:
+                  type: boolean
+                  default: false
+                  description: A browser or CLI client that keeps no secret (PKCE). Written into the record's public; the record has no secret.
+                secret:
+                  type: object
+                  default: {}
+                  description: Where the client secret comes from. PerAuth never reads it; External Secrets Operator moves it.
+                  properties:
+                    source:
+                      type: string
+                      enum: [generate, secretRef]
+                      default: generate
+                      description: >-
+                        generate — External Secrets Operator generates it once, into the Secret client-<name>-<generation> in Dex's namespace;
+                        secretRef — an existing Secret. Written into: the record's secret.
+                    secretRef:
+                      type: object
+                      required: [namespace, name]
+                      description: With source secretRef, the Secret holding the client secret.
+                      properties:
+                        namespace: {type: string, maxLength: 63, description: 'The Secret''s namespace.'}
+                        name: {type: string, maxLength: 253, description: 'The Secret''s name.'}
+                        key: {type: string, default: client-secret, maxLength: 253, description: 'The key holding the secret.'}
+                    generation:
+                      type: integer
+                      minimum: 1
+                      default: 1
+                      description: >-
+                        Bump to generate a new secret. Written into: the generated Secret's name. Dex has one secret per client, so the
+                        application must pick up the new one.
+                deliverTo:
+                  type: object
+                  required: [namespace, name]
+                  description: >-
+                    A Secret for the application, kept in step by External Secrets Operator. Written into: that Secret, in the shape format
+                    says.
+                  properties:
+                    namespace: {type: string, maxLength: 63, description: 'The application''s namespace.'}
+                    name: {type: string, maxLength: 253, description: 'The Secret''s name.'}
+                    format:
+                      type: string
+                      enum: [default, pinniped]
+                      default: default
+                      description: >-
+                        The Secret's shape. default — keys client-id, client-secret (unless public) and issuer; pinniped — type
+                        secrets.pinniped.dev/oidc-client with keys clientID and clientSecret, what a Pinniped Supervisor's
+                        OIDCIdentityProvider reads. Written into: the delivered Secret's type and keys.
+            status:
+              type: object
+              properties:
+                created: {type: boolean, description: 'Everything it composes exists.'}
+                ready: {type: boolean, description: 'The record is in the store, and the delivered Secret is in step.'}
+                synced: {type: boolean, description: 'False when the record or the delivery failed; syncMessage says why.'}
+                syncMessage: {type: string, description: 'Why it is not synced or not ready, such as "PushSecret client-grafana: permission denied".'}
+                recordKey: {type: string, description: 'Where the record is in the store: <prefix>/clients/<clientID>.'}
+                secretRef:
+                  type: object
+                  description: The Secret holding the credential — the delivered one, else the generated one.
+                  properties:
+                    namespace: {type: string, description: 'The Secret''s namespace.'}
+                    name: {type: string, description: 'The Secret''s name.'}
