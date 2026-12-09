@@ -1,0 +1,265 @@
+// Template styles on top of Just the Docs (compiled once per colour scheme, after the theme).
+// Colours come from the palettes in _sass/color_schemes/; the defaults below only apply when the theme
+// compiles its own built-in light / dark stylesheets.
+@import "./brand_colors";
+
+$brand-heading: $brand-primary !default;
+$brand-muted: $grey-dk-100 !default;
+$brand-card-bg: $body-background-color !default;
+$brand-card-border: $brand-primary !default;
+$brand-card-hover: $brand-accent !default;
+$brand-step-bg: $brand-primary !default;
+$brand-step-fg: $brand-accent !default;
+
+// ---- Reading size ----------------------------------------------------------
+// The theme reads small (16px body, code at 0.75em, 14px tables). Sizes are relative to the root font size,
+// which the theme sets to 14px on phones and 16px from 500px wide, so both scale together.
+.main-content {
+  font-size: 1.125rem;          // 18px desktop
+  line-height: 1.65;
+
+  code {
+    font-size: 0.85em;
+  }
+
+  pre code,
+  pre.highlight code {
+    font-size: 0.8em;
+    line-height: 1.55;
+  }
+
+  th,
+  td {
+    font-size: 1rem !important;
+    line-height: 1.5;
+  }
+
+  h4 {
+    font-size: 1.15rem !important;
+  }
+
+  h5,
+  h6 {
+    font-size: 1.05rem !important;
+  }
+}
+
+// ---- Home page hero (index.md) ---------------------------------------------
+.brand-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  img {
+    display: block;
+  }
+}
+
+.brand-hero {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  padding: 1.5rem 0 1rem;
+
+  img {
+    width: 140px;
+    height: 140px;
+    flex-shrink: 0;
+  }
+
+  h1 {
+    margin-top: 0;
+    color: $brand-heading;
+  }
+
+  .brand-tagline {
+    font-size: 1.3rem;
+    color: $brand-muted;
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    text-align: center;
+
+    img {
+      width: 110px;
+      height: 110px;
+    }
+  }
+}
+
+// ---- Cards (home page, docs hub) -------------------------------------------
+.brand-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.brand-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.1rem;
+  border: 1px solid $border-color;
+  border-top: 3px solid $brand-card-border;
+  border-radius: 6px;
+  background: $brand-card-bg;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    border-top-color: $brand-card-hover;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+
+  strong {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: $brand-heading;
+  }
+
+  span,
+  p {
+    font-size: 1rem;
+    color: $brand-muted;
+    margin: 0;
+  }
+
+  .brand-card-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 0.6rem;
+    border-radius: 8px;
+  }
+
+  .brand-card-links {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    font-size: 0.95rem;
+
+    a + a {
+      margin-left: 0.9rem;
+    }
+  }
+
+  .brand-card-meta {
+    margin-top: 0.4rem;
+    font-size: 0.85rem;
+  }
+}
+
+// ---- Numbered steps --------------------------------------------------------
+.brand-steps {
+  counter-reset: brand-step;
+  list-style: none;
+  padding-left: 0;
+
+  > li {
+    counter-increment: brand-step;
+    position: relative;
+    padding-left: 2.6rem;
+    margin-bottom: 0.9rem;
+
+    &::before {
+      content: counter(brand-step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1.8rem;
+      height: 1.8rem;
+      line-height: 1.8rem;
+      text-align: center;
+      border-radius: 50%;
+      background: $brand-step-bg;
+      color: $brand-step-fg;
+      font-weight: 600;
+    }
+  }
+}
+
+// ---- Status labels (docs hub cards) ----------------------------------------
+.brand-status {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1px solid currentColor;
+}
+
+.brand-status-active { color: #1a7f37; }
+.brand-status-beta { color: #9a6700; }
+.brand-status-archived { color: $grey-dk-000; }
+
+// ---- Archived version banner (_config.yml: archived.enabled) ----------------
+.archived-banner {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid $brand-accent;
+  border-radius: 4px;
+  background: rgba($brand-accent, 0.14);
+  font-size: 1rem;
+
+  a {
+    font-weight: 600;
+  }
+}
+
+// ---- Light / dark switch (_includes/header_custom.html) ---------------------
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: 0.5rem;
+  padding: 0;
+  border: 1px solid $border-color;
+  border-radius: 50%;
+  background: transparent;
+  color: $body-text-color;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: $link-color;
+    border-color: $link-color;
+  }
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: currentColor;
+  }
+
+  // Show the mode you would switch to: a moon in light mode, a sun in dark mode
+  .icon-sun {
+    display: none;
+  }
+}
+
+html[data-theme="dark"] .theme-toggle {
+  .icon-sun {
+    display: block;
+  }
+
+  .icon-moon {
+    display: none;
+  }
+}
+
+// Smooth colour change while switching (class added for ~0.4s by _includes/head_custom.html)
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease,
+      box-shadow 0.3s ease !important;
+    transition-delay: 0s !important;
+  }
+}

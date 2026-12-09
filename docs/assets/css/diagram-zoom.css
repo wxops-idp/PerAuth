@@ -1,0 +1,88 @@
+/* The Expand button on Mermaid diagrams and the full-screen view it opens (diagram-zoom.js). Follows the light and dark modes. */
+.diagram-zoom-host {
+  position: relative;
+}
+
+.diagram-zoom-btn {
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid rgba(127, 127, 127, 0.45);
+  border-radius: 6px;
+  background: #ffffff;
+  color: #27262b;
+  cursor: pointer;
+}
+
+.diagram-zoom-btn:hover,
+.diagram-zoom-btn:focus-visible {
+  border-color: currentColor;
+}
+
+[data-theme="dark"] .diagram-zoom-btn {
+  background: #27262b;
+  color: #e6e1e8;
+}
+
+.diagram-zoom-open {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  opacity: 0.75;
+}
+
+.diagram-zoom-host:hover .diagram-zoom-open,
+.diagram-zoom-open:focus-visible {
+  opacity: 1;
+}
+
+.diagram-zoom {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.97);
+}
+
+[data-theme="dark"] .diagram-zoom {
+  background: rgba(24, 23, 27, 0.97);
+}
+
+.diagram-zoom.is-open {
+  display: flex;
+}
+
+.diagram-zoom-bar {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  padding: 0.75rem 1rem;
+}
+
+.diagram-zoom-close {
+  margin-left: 0.5rem;
+}
+
+.diagram-zoom-stage {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  cursor: grab;
+  text-align: center;
+}
+
+.diagram-zoom-stage.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.diagram-zoom-stage svg {
+  max-width: none;
+}
+
+.diagram-zoom-lock,
+.diagram-zoom-lock body {
+  overflow: hidden;
+}

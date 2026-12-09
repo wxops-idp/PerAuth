@@ -1,0 +1,5 @@
+// Brand colours: the only file to edit for a new project (bootstrap.py --primary/--accent/--link sets them).
+// Both palettes (_sass/color_schemes/brand.scss and brand-dark.scss) derive their colours from these three.
+$brand-primary: #010636;   // headings, primary buttons, card borders (light mode)
+$brand-accent: #fdbc01;    // highlights; headings and card borders in dark mode
+$brand-link: #108b86;      // links (lightened automatically in dark mode)

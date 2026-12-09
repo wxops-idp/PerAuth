@@ -1,0 +1,50 @@
+# Kubernetes access from the same teams: payment owns payment-dev, platform runs PerAuth, and nobody but platform touches what is protected.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: payment-dev
+  labels:
+    wxops.cloud/tenant-namespace: "true"
+    wxops.cloud/owner: payment
+---
+apiVersion: wxops.cloud/v1alpha1
+kind: XPersona
+metadata:
+  name: payment
+spec:
+  description: The payment team, owners where payment owns the namespace
+  members:
+    teams:
+      - acme:payment
+  bindings:
+    - role: wxops:persona-owners
+      scope: owned
+---
+apiVersion: wxops.cloud/v1alpha1
+kind: XPersona
+metadata:
+  name: platform
+spec:
+  description: The platform team — PerAuth's kinds everywhere, and anything in payment-dev
+  members:
+    teams:
+      - acme:platform
+  bindings:
+    - role: wxops:platform-admin
+      scope: cluster
+    - role: wxops:persona-platform
+      scope: namespaces
+      namespaces:
+        - payment-dev
+---
+apiVersion: wxops.cloud/v1alpha1
+kind: XPolicy
+metadata:
+  name: protected
+spec:
+  template: protected
+  mode: Deny
+  scmOrgs:
+    - acme
+  exemptPersonaRef:
+    name: platform

@@ -1,0 +1,16 @@
+# OpenBao logs in through Dex. Its credential lands in openbao/openbao-oidc for the OpenBao steps.
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexClient
+metadata:
+  name: openbao
+spec:
+  connectionRef:
+    name: dex
+  clientID: openbao
+  displayName: OpenBao
+  redirectURIs:
+    - http://openbao.${DOMAIN}/ui/vault/auth/oidc/oidc/callback   # the UI
+    - http://localhost:8250/oidc/callback                          # bao login -method=oidc
+  deliverTo:
+    namespace: openbao
+    name: openbao-oidc
