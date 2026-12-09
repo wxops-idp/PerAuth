@@ -1,0 +1,13 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: xpolicies.wxops.cloud
+spec:
+  compositeTypeRef:
+    apiVersion: wxops.cloud/v1alpha1
+    kind: XPolicy
+  mode: Pipeline
+  pipeline:
+  - functionRef:
+      name: wxops-idp-perauthfn-policy
+    step: fn-policy

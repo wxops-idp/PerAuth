@@ -1,0 +1,12 @@
+# owner-seal: an SCM user writes only what one of their teams owns; the platform persona is never checked.
+apiVersion: wxops.cloud/v1alpha1
+kind: XPolicy
+metadata:
+  name: owner-seal
+spec:
+  template: owner-seal
+  mode: Deny
+  scmOrgs:
+    - acme
+  exemptPersonaRef:
+    name: platform
