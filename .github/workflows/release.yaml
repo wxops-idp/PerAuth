@@ -1,0 +1,96 @@
+# A tag vX.Y.Z (pushed after make release): CI and E2E on the tag, then the Configuration package as ghcr.io/wxops-idp/perauth:vX.Y.Z with
+# its functions, signed with cosign (keyless), and a GitHub release: release-notes/vX.Y.Z.md if any, then git-cliff's notes since the last tag.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+env:
+  CROSSPLANE_CLI_VERSION: v2.5.0   # the CLI installer wants the "v"
+  GIT_CLIFF_VERSION: v2.13.1
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+  e2e:
+    uses: ./.github/workflows/e2e.yaml
+
+  release:
+    needs: [ci, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write    # the GitHub release
+      packages: write    # the packages on GHCR
+      id-token: write    # cosign's keyless signature
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git-cliff reads the history back to the previous tag
+      - name: The tag is a version, and CHANGELOG.md has it (make release writes both)
+        run: |
+          echo "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' || { echo "::error::$VERSION is not vX.Y.Z[-pre]"; exit 1; }
+          grep -q "^## \[${VERSION#v}\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no ${VERSION#v}: run make release VERSION=$VERSION"; exit 1; }
+      - name: Release notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          version: ${{ env.GIT_CLIFF_VERSION }}
+          config: cliff.toml
+          args: --current --strip all
+        env:
+          OUTPUT: notes.md
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - name: Install the crossplane CLI
+        run: |
+          curl -sL https://raw.githubusercontent.com/crossplane/cli/main/install.sh | XP_VERSION=${CROSSPLANE_CLI_VERSION} sh
+          sudo mv crossplane /usr/local/bin/
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push the Configuration as ghcr.io/wxops-idp/perauth:${{ github.ref_name }}, with its functions
+        run: |
+          crossplane project build
+          crossplane project push --tag "$VERSION"
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the Configuration and every function it pins
+        run: |
+          cosign sign --yes "ghcr.io/wxops-idp/perauth:$VERSION"
+          for ref in $(make -s package-refs); do cosign sign --yes "$ref"; done
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            if [ -f "release-notes/$VERSION.md" ]; then cat "release-notes/$VERSION.md"; echo; fi   # the hand-written notes, if any
+            awk '!seen && /^## / { seen = 1; next } 1' notes.md   # the release's title already names the version
+            cat <<EOF
+
+          ## Install
+
+          \`\`\`yaml
+          apiVersion: pkg.crossplane.io/v1
+          kind: Configuration
+          metadata:
+            name: perauth
+          spec:
+            package: ghcr.io/wxops-idp/perauth:$VERSION
+          \`\`\`
+
+          Verify the signature:
+
+          \`\`\`bash
+          cosign verify ghcr.io/wxops-idp/perauth:$VERSION \\
+            --certificate-identity "https://github.com/wxops-idp/PerAuth/.github/workflows/release.yaml@refs/tags/$VERSION" \\
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          \`\`\`
+          EOF
+          } > release.md
+          pre=""; case "$VERSION" in *-*) pre="--prerelease";; esac
+          gh release create "$VERSION" --verify-tag --title "PerAuth $VERSION" --notes-file release.md $pre

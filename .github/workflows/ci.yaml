@@ -1,0 +1,59 @@
+# Every pull request and push to main, and every release: lint, known vulnerabilities, the package builds (pushed only by release.yaml),
+# generated files current, unit tests with coverage.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CROSSPLANE_CLI_VERSION: v2.5.0      # the CLI installer wants the "v"; make run passes the chart version 2.5.0
+  GOLANGCI_LINT_VERSION: v2.15.0
+  GOVULNCHECK_VERSION: v1.10.0
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - name: Install golangci-lint and govulncheck
+        run: |
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}
+          go install golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}
+      - name: Lint every Go module
+        run: make lint
+      - name: No known vulnerability in the code paths called
+        run: make vuln
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - name: Install the crossplane CLI
+        run: |
+          curl -sL https://raw.githubusercontent.com/crossplane/cli/main/install.sh | XP_VERSION=${CROSSPLANE_CLI_VERSION} sh
+          sudo mv crossplane /usr/local/bin/
+      - name: The package builds, and its generated bindings and reference tables are up to date
+        run: |
+          make build
+          git diff --exit-code -- schemas
+          pip install pyyaml
+          make reference-check
+      - name: Unit tests, with coverage
+        run: |
+          make coverage | tee coverage.txt
+          { echo "### Unit test coverage"; echo; echo "| Function | Coverage |"; echo "|---|---|";
+            awk '{ printf "| %s | %s |\n", $1, $2 }' coverage.txt; } >> "$GITHUB_STEP_SUMMARY"

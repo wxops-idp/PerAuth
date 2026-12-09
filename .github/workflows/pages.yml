@@ -1,0 +1,63 @@
+# Build the docs with the same Jekyll as GitHub Pages and deploy them.
+# Repository Settings -> Pages -> Source: "GitHub Actions".
+name: Deploy docs
+
+on:
+  push:
+    branches:
+      - main
+    # Rebuild only when the site changes. When the site lives in a subfolder (SITE_DIR), use "<folder>/**" here.
+    paths:
+      - "docs/**"
+      - ".github/workflows/pages.yml"
+      - "functions/**"      # the coverage badge the site serves (badges/coverage.json)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; never cancel one that is running
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Folder that holds _config.yml: "." for a docs-only repository, e.g. "website" inside a code repository
+  SITE_DIR: docs
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - name: Coverage badge, served at <site>/badges/coverage.json for shields.io
+        run: |
+          make coverage
+          mkdir -p "$SITE_DIR/badges" && cp _output/coverage/coverage.json "$SITE_DIR/badges/"
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ${{ env.SITE_DIR }}
+          destination: ./_site
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
