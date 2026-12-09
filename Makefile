@@ -159,16 +159,20 @@ release-notes: ## preview release VERSION=vX.Y.Z as its GitHub release will show
 	if [ -f release-notes/$(VERSION).md ]; then cat release-notes/$(VERSION).md; fi; \
 	echo "$$notes"
 
-release: ## prepare release VERSION=vX.Y.Z on a clean main: unit tests, CHANGELOG.md, a chore(release) commit and the tag. Pushing is yours
+# Paths make release may find changed and commits with the release; anything else must be committed first.
+RELEASE_PATHS := CHANGELOG.md docs release-notes development-docs
+
+release: ## prepare release VERSION=vX.Y.Z on main: unit tests, CHANGELOG.md, a chore(release) commit (with RELEASE_PATHS) and the tag. Pushing is yours
 	@echo "$(VERSION)" | grep -Eq '$(SEMVER)' || { echo "VERSION must look like v1.2.3 or v1.2.3-rc.1, not '$(VERSION)'"; exit 1; }
 	@[ "$$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "release from main, not $$(git rev-parse --abbrev-ref HEAD)"; exit 1; }
-	@[ -z "$$(git status --porcelain)" ] || { echo "the working tree has changes: commit or stash them first"; exit 1; }
+	@out=$$(git status --porcelain -- . $(foreach p,$(RELEASE_PATHS),':(exclude)$(p)')); [ -z "$$out" ] || \
+		{ echo "changes outside $(RELEASE_PATHS): commit or stash them first"; echo "$$out"; exit 1; }
 	@! git rev-parse -q --verify "refs/tags/$(VERSION)" >/dev/null || { echo "tag $(VERSION) exists already"; exit 1; }
 	@! git ls-remote --exit-code --tags origin "refs/tags/$(VERSION)" >/dev/null 2>&1 || { echo "tag $(VERSION) exists on origin"; exit 1; }
 	@$(MAKE) -s release-notes >/dev/null
 	$(MAKE) test
 	git-cliff --tag $(VERSION) -o CHANGELOG.md
-	git add CHANGELOG.md
+	git add -A -- $(RELEASE_PATHS)
 	git commit -m "chore(release): $(VERSION)"
 	git tag -a $(VERSION) -m "PerAuth $(VERSION)"
 	@echo; echo "Ready. Check the commit and the tag, then: git push origin main $(VERSION)"
