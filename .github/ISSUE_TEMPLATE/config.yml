@@ -1,0 +1,9 @@
+# The issue chooser: three forms below, and the docs first.
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://wxops-idp.github.io/PerAuth/
+    about: Getting started, guides and one reference page per kind.
+  - name: Troubleshooting
+    url: https://wxops-idp.github.io/PerAuth/docs/troubleshooting.html
+    about: Known problems and their fixes — worth a look before reporting a bug.

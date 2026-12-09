@@ -1,0 +1,49 @@
+# A feature: something PerAuth should do, or a tool it should support.
+name: Feature request
+description: Something PerAuth should do, or a tool it should work with.
+title: "[FEATURE] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PerAuth is in an early stage and keeps its scope small: Git teams decide who logs in and what they may do in Kubernetes. Dex and Pinniped are
+        the only login tools maintained for now — asking for another one here is welcome, and tells us which comes first.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - XPersona or the persona roles
+        - XPolicy, a new or changed guardrail
+        - XScmConnection, another Git host
+        - XDex* kinds
+        - Another login tool, in place of Dex or Pinniped
+        - Installing, operating or upgrading
+        - The documentation
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what stops you today. A real case helps more than a solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: How it could look — a field, a template, a kind, a doc page. A YAML sketch is welcome.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+      description: A workaround, or another tool you use for it.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to help build it.
