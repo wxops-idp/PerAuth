@@ -1,0 +1,94 @@
+# =====================================================================================================
+#  Docs site settings. Fill this block (or run: python3 scripts/bootstrap.py --help) and you are done;
+#  everything below it works as is. See README.md for the full guide.
+# =====================================================================================================
+title: "PerAuth"
+tagline: "Your SCM organisation decides who logs in and what they may do"
+description: "PerAuth turns your SCM teams into Kubernetes access: personas, bindings and guardrails, declared as Crossplane resources."
+# Where the site is served. Under a shared docs domain (docs.example.com/<repo>/): url is the domain and
+# baseurl is "/<repo>". On its own domain (project.example.com): baseurl is "".
+url: "https://wxops-idp.github.io"
+baseurl: "/PerAuth"
+repo_url: "https://github.com/wxops-idp/PerAuth"
+# "All docs" link back to the docs hub (leave empty to hide it)
+hub_url: ""
+# Freeze this site as the docs of an old major version: banner on every page + noindex (see README)
+archived:
+  enabled: false
+  version: v1
+  latest_url: "https://wxops-idp.github.io/PerAuth/"
+# =====================================================================================================
+
+# Theme: Just the Docs (https://just-the-docs.com), loaded as a remote theme: GitHub Pages builds it with
+# no extra tooling. Local preview: bundle exec jekyll serve
+remote_theme: just-the-docs/just-the-docs@v0.10.1
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag       # <title>, description, canonical URL, Open Graph / Twitter tags, JSON-LD
+  - jekyll-sitemap       # /sitemap.xml and /robots.txt
+  - jekyll-redirect-from # redirect pages (docs hub: links to sites on other domains)
+  - jemoji
+
+logo: /assets/images/logo.png
+lang: en
+
+# Look and feel. Colours live in _sass/brand_colors.scss; light / dark palettes in _sass/color_schemes/.
+color_scheme: brand
+heading_anchors: true
+back_to_top: true
+back_to_top_text: Back to top
+search_enabled: true
+search:
+  heading_level: 3
+  previews: 2
+  button: false
+
+# Render ```mermaid code blocks as diagrams (the same blocks render natively on github.com)
+mermaid:
+  version: "10.9.1"
+
+# Header links. Keep "All docs" in sync with hub_url (bootstrap.py updates both).
+aux_links:
+  GitHub:
+    - https://github.com/wxops-idp/PerAuth
+aux_links_new_tab: false
+
+# "Edit this page on GitHub" at the bottom of every page
+gh_edit_link: true
+gh_edit_link_text: Edit this page on GitHub
+gh_edit_repository: "https://github.com/wxops-idp/PerAuth"
+gh_edit_branch: main
+gh_edit_source: docs      # the site lives in docs/ of the code repository
+gh_edit_view_mode: edit
+
+footer_content: >-
+  Built with <a href="https://just-the-docs.com">Just the Docs</a>.
+
+# SEO (jekyll-seo-tag): share image for every page is set in `defaults` below
+twitter:
+  card: summary_large_image
+social:
+  name: "PerAuth"
+  links:
+    - https://github.com/wxops-idp/PerAuth
+# Google Search Console: paste the verification code, or verify the domain with a DNS TXT record instead
+# webmaster_verifications:
+#   google: <verification-code>
+
+exclude:
+  - README.md            # the repository README; the site home is index.md
+  - hub/                 # docs hub files, used only with `bootstrap.py --mode hub`
+  - scripts/
+  - .github/
+  - vendor/
+  - Gemfile
+  - Gemfile.lock
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      image:
+        path: /assets/images/social-card.jpg
+        width: 1200
+        height: 630

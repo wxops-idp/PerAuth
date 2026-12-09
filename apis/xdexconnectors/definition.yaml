@@ -1,0 +1,73 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xdexconnectors.wxops.cloud
+spec:
+  group: wxops.cloud
+  scope: Cluster
+  names:
+    kind: XDexConnector
+    plural: xdexconnectors
+    categories: [wxops]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - {name: Connector, type: string, jsonPath: .spec.connectorID}
+        - {name: Teams, type: integer, jsonPath: .status.teamCount}
+        - {name: Ready, type: boolean, jsonPath: .status.ready}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [connectionRef, connectorID, scmConnectionRef]
+              description: >-
+                A Dex login through a Git host. Only members of the teams the XScmConnection discovered may log in, and their groups are <org>:<team>.
+                Written to <prefix>/connectors/<connectorID>.
+              properties:
+                connectionRef:
+                  type: object
+                  required: [name]
+                  description: The XDexConnection — which Dex.
+                  properties:
+                    name:
+                      type: string
+                      maxLength: 253
+                      description: Its name. Written into the record's store, key prefix and redirectURI, from that connection.
+                connectorID:
+                  type: string
+                  maxLength: 63
+                  pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+                  description: >-
+                    The connector's ID, such as gitea. Part of every user's subject in Dex's tokens, so it never changes. Written into: the
+                    record key <prefix>/connectors/<connectorID>, the record's id, and Dex's login path /auth/<connectorID>.
+                  x-kubernetes-validations:
+                    - {rule: "self == oldSelf", message: "connectorID is immutable"}
+                displayName:
+                  type: string
+                  maxLength: 100
+                  description: The button on Dex's login page, "Log in with <displayName>". Written into the record's name; defaults to connectorID.
+                scmConnectionRef:
+                  type: object
+                  required: [name]
+                  description: The XScmConnection — its vendor, URL, discovered teams and OAuth Secret.
+                  properties:
+                    name:
+                      type: string
+                      maxLength: 253
+                      description: >-
+                        Its name. Written into: the record's type and config — the OAuth app's client-id and client-secret (from the Secret,
+                        never through PerAuth), and the orgs and teams allowed to log in.
+            status:
+              type: object
+              properties:
+                created: {type: boolean, description: 'The record''s PushSecret exists.'}
+                ready: {type: boolean, description: 'The record is in the store.'}
+                synced: {type: boolean, description: 'False when the record could not be written; syncMessage says why.'}
+                syncMessage: {type: string, description: 'Why it is not synced or not ready — such as no OAuth app, or no team discovered yet.'}
+                recordKey: {type: string, description: 'Where the record is in the store: <prefix>/connectors/<connectorID>.'}
+                teamCount: {type: integer, description: 'How many teams may log in.'}

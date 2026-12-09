@@ -1,0 +1,19 @@
+// Light palette, built from the brand colours in _sass/brand_colors.scss.
+@import "./color_schemes/light";
+@import "./brand_colors";
+
+$link-color: $brand-link;
+$btn-primary-color: $brand-primary;
+$nav-child-link-color: $grey-dk-100;
+$sidebar-color: #f6f8fc;
+$feedback-color: darken($sidebar-color, 3%);
+$base-button-color: #f7f7f7;
+
+// Template components (_sass/custom/custom.scss)
+$brand-heading: $brand-primary;
+$brand-muted: $grey-dk-100;
+$brand-card-bg: #fff;
+$brand-card-border: $brand-primary;
+$brand-card-hover: $brand-accent;
+$brand-step-bg: $brand-primary;
+$brand-step-fg: $brand-accent;

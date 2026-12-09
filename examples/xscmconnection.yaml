@@ -1,0 +1,21 @@
+# A Gitea host, read-only: the teams of two organisations, for personas to name.
+apiVersion: wxops.cloud/v1alpha1
+kind: XScmConnection
+metadata:
+  name: gitea
+spec:
+  vendor: gitea
+  baseURL: https://gitea.example.com
+  credentials:
+    secretRef:              # a read-only token under key "token": read:organization, read:user
+      namespace: crossplane-system
+      name: gitea-token
+  discovery:
+    orgs:
+      - acme
+      - acme-labs
+    maxTeams: 100
+  oauth:
+    secretRef:              # client-id and client-secret, for XDexConnector
+      namespace: crossplane-system
+      name: gitea-oauth

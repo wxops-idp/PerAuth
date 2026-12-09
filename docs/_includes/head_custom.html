@@ -1,0 +1,89 @@
+<!-- Light / dark mode. The theme's light stylesheet always loads; the dark stylesheet is a second layer written
+     here while the page is parsed, so the browser waits for it and the first paint already has the right colours
+     (no flash on navigation). Switching only flips that layer's `media`: both files are cached, so it is instant,
+     with a short colour fade. A saved choice wins, otherwise the system setting is followed. The choice is shared
+     by every docs site on the same domain (same storage key), so readers keep their mode across projects.
+     Button: _includes/header_custom.html. Diagram colours: _includes/mermaid_config.js. -->
+<script>
+  (function () {
+    var KEY = "docs-theme";
+    var DARK_CSS = "{{ '/assets/css/just-the-docs-brand-dark.css' | relative_url }}";
+    var MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@{{ site.mermaid.version }}/dist/mermaid.esm.min.mjs";
+    var root = document.documentElement;
+    var system = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    var memo = null; // fallback when localStorage is blocked
+
+    function saved() {
+      try { return localStorage.getItem(KEY) || memo; } catch (e) { return memo; }
+    }
+    function current() {
+      return saved() || (system && system.matches ? "dark" : "light");
+    }
+    // The dark layer is forced on / off by a saved choice, otherwise it follows the system setting
+    function darkMedia() {
+      var s = saved();
+      return s === "dark" ? "all" : s === "light" ? "not all" : "(prefers-color-scheme: dark)";
+    }
+
+    document.write('<link rel="stylesheet" id="theme-dark-css" href="' + DARK_CSS + '" media="' + darkMedia() + '">');
+    root.setAttribute("data-theme", current());
+
+    // Keep each Mermaid source before it is drawn (module scripts run after this event), to redraw on switch
+    document.addEventListener("readystatechange", function () {
+      if (document.readyState !== "interactive") return;
+      document.querySelectorAll("code.language-mermaid").forEach(function (el) {
+        el.setAttribute("data-src", el.textContent);
+      });
+    });
+
+    function redrawMermaid(mode) {
+      var nodes = document.querySelectorAll("code.language-mermaid[data-src]");
+      if (!nodes.length) return;
+      import(MERMAID).then(function (m) {
+        m.default.initialize({ theme: mode === "dark" ? "dark" : "default" });
+        nodes.forEach(function (el) {
+          el.removeAttribute("data-processed");
+          el.textContent = el.getAttribute("data-src");
+        });
+        return m.default.run({ nodes: nodes });
+      }).catch(function () {});
+    }
+
+    function apply(mode) {
+      root.classList.add("theme-transition");
+      window.getComputedStyle(root).color; // commit the transition rules before the colours change
+      document.getElementById("theme-dark-css").media = darkMedia();
+      root.setAttribute("data-theme", mode);
+      redrawMermaid(mode);
+      window.setTimeout(function () { root.classList.remove("theme-transition"); }, 400);
+    }
+
+    window.toggleTheme = function () {
+      var mode = current() === "dark" ? "light" : "dark";
+      memo = mode;
+      try { localStorage.setItem(KEY, mode); } catch (e) {}
+      apply(mode);
+    };
+
+    if (system && system.addEventListener) {
+      system.addEventListener("change", function () {
+        if (!saved()) apply(current());
+      });
+    }
+  })();
+</script>
+
+<link rel="icon" type="image/png" sizes="32x32" href="{{ '/assets/images/favicon-32.png' | relative_url }}">
+<link rel="apple-touch-icon" href="{{ '/assets/images/apple-touch-icon.png' | relative_url }}">
+{%- if site.archived.enabled %}
+<!-- Archived version: keep it out of search results so readers land on the latest docs -->
+<meta name="robots" content="noindex">
+{%- endif %}
+
+<!-- GitHub-style alerts (> [!NOTE], > [!TIP], ...): the same syntax renders on github.com and on this site -->
+<link rel="stylesheet" href="{{ '/assets/css/callouts.css' | relative_url }}">
+<script defer src="{{ '/assets/js/callouts.js' | relative_url }}"></script>
+
+<!-- An Expand button on every Mermaid diagram: full screen, zoom and pan -->
+<link rel="stylesheet" href="{{ '/assets/css/diagram-zoom.css' | relative_url }}">
+<script defer src="{{ '/assets/js/diagram-zoom.js' | relative_url }}"></script>

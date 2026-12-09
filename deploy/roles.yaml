@@ -1,0 +1,121 @@
+# The roles an XPersona binds. Persona roles read through Kubernetes' `view` (no Secrets, no impersonation) and write only through the pieces below;
+# only wxops:persona-platform keeps `admin`. Another project adds a piece by labelling a ClusterRole `wxops.cloud/aggregate-to-<role>: "true"`.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:persona-viewers
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {rbac.authorization.k8s.io/aggregate-to-view: "true"}
+    - matchLabels: {wxops.cloud/aggregate-to-persona-viewers: "true"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:persona-developers
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {rbac.authorization.k8s.io/aggregate-to-view: "true"}
+    - matchLabels: {wxops.cloud/aggregate-to-persona-developers: "true"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:persona-owners
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {rbac.authorization.k8s.io/aggregate-to-view: "true"}
+    - matchLabels: {wxops.cloud/aggregate-to-persona-owners: "true"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:persona-platform
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {rbac.authorization.k8s.io/aggregate-to-admin: "true"}
+    - matchLabels: {wxops.cloud/aggregate-to-persona-platform: "true"}
+---
+# Workloads and what they need around them — developers and owners. No Pods directly, only `delete` to restart one; no ServiceAccounts, Secrets,
+# Roles or RoleBindings.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:piece:persona-write-workloads
+  labels:
+    wxops.cloud/aggregate-to-persona-developers: "true"
+    wxops.cloud/aggregate-to-persona-owners: "true"
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale", "statefulsets", "statefulsets/scale"]
+    verbs: ["create", "update", "patch", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps", "persistentvolumeclaims"]
+    verbs: ["create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["create", "update", "patch", "delete"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["create", "update", "patch", "delete"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["create", "update", "patch", "delete"]
+---
+# Into a running workload — owners only; narrowed further by XPolicy's exec-guard.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:piece:persona-connect
+  labels:
+    wxops.cloud/aggregate-to-persona-owners: "true"
+rules:
+  - apiGroups: [""]
+    resources: ["pods/exec", "pods/attach", "pods/portforward"]
+    verbs: ["create"]
+---
+# Platform roles: W'xOps's own kinds, bound cluster-wide.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:platform-view
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {wxops.cloud/aggregate-to-platform-view: "true"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:platform-admin
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels: {wxops.cloud/aggregate-to-platform-admin: "true"}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:piece:platform-read
+  labels:
+    wxops.cloud/aggregate-to-platform-view: "true"
+    wxops.cloud/aggregate-to-platform-admin: "true"
+rules:
+  - apiGroups: ["wxops.cloud"]
+    resources: ["*", "*/status"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:piece:platform-write
+  labels:
+    wxops.cloud/aggregate-to-platform-admin: "true"
+rules:
+  - apiGroups: ["wxops.cloud"]
+    resources: ["*"]
+    verbs: ["create", "update", "patch", "delete"]

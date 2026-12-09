@@ -1,0 +1,18 @@
+// Dark palette: the theme's dark scheme with the brand colours lifted for contrast on a dark background.
+@import "./color_schemes/dark";
+@import "./brand_colors";
+
+$link-color: lighten($brand-link, 18%);
+$btn-primary-color: lighten($brand-primary, 12%);
+$sidebar-color: #1f1e24;
+$body-background-color: #232228;
+$feedback-color: darken($sidebar-color, 3%);
+
+// Template components (_sass/custom/custom.scss)
+$brand-heading: $brand-accent;
+$brand-muted: $grey-lt-300;
+$brand-card-bg: #2b2a31;
+$brand-card-border: $brand-accent;
+$brand-card-hover: lighten($brand-link, 18%);
+$brand-step-bg: $brand-accent;
+$brand-step-fg: $brand-primary;

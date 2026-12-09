@@ -1,0 +1,28 @@
+{%- comment -%}
+  Project cards for the docs hub, read from _data/projects.yml.
+  Usage: {% include project_cards.html %}                 every project
+         {% include project_cards.html featured=true %}   only `featured: true`
+{%- endcomment -%}
+<div class="brand-cards">
+{%- for p in site.data.projects %}
+  {%- if include.featured and p.featured != true %}{% continue %}{% endif %}
+  {%- assign docs_url = p.docs %}
+  {%- unless docs_url contains "://" %}{% assign docs_url = p.docs | relative_url %}{% endunless %}
+  <div class="brand-card">
+    {%- if p.icon %}
+    <img class="brand-card-icon" src="{% if p.icon contains '://' %}{{ p.icon }}{% else %}{{ p.icon | relative_url }}{% endif %}" alt="">
+    {%- endif %}
+    <strong><a href="{{ docs_url }}">{{ p.name }}</a></strong>
+    <p>{{ p.description }}</p>
+    <div class="brand-card-meta">
+      {%- if p.status %}<span class="brand-status brand-status-{{ p.status }}">{{ p.status }}</span>{% endif %}
+      {%- if p.version %} <code>{{ p.version }}</code>{% endif %}
+    </div>
+    <div class="brand-card-links">
+      <a href="{{ docs_url }}">Docs</a>
+      {%- if p.repo %}<a href="{{ p.repo }}">GitHub</a>{% endif %}
+      {%- for old in p.archived_versions %}<a href="{{ old.url }}">{{ old.name }} (archived)</a>{% endfor %}
+    </div>
+  </div>
+{%- endfor %}
+</div>

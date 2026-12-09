@@ -1,0 +1,160 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xpolicies.wxops.cloud
+spec:
+  group: wxops.cloud
+  scope: Cluster
+  names:
+    kind: XPolicy
+    plural: xpolicies
+    categories: [wxops]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - {name: Template, type: string, jsonPath: .spec.template}
+        - {name: Mode, type: string, jsonPath: .spec.mode}
+        - {name: Ready, type: boolean, jsonPath: .status.ready}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [template, scmOrgs]
+              description: A guardrail on what SCM users may do, rendered as one admission policy named wxops-<name>.
+              x-kubernetes-validations:
+                - rule: "!(self.template in ['exec-guard', 'env-gate']) || has(self.personaRef)"
+                  message: "exec-guard and env-gate need personaRef: the persona they let through"
+                - rule: "self.template in ['exec-guard', 'env-gate'] || !has(self.personaRef)"
+                  message: "personaRef is used by exec-guard and env-gate only"
+                - rule: "self.template != 'env-gate' || (has(self.environments) && size(self.environments) > 0)"
+                  message: "env-gate needs at least one environment"
+                - rule: "self.template == 'env-gate' || !has(self.environments)"
+                  message: "environments are used by env-gate only"
+                - rule: "self.template == 'owner-seal' || (!has(self.ownerPattern) && !has(self.immutableOwner))"
+                  message: "ownerPattern and immutableOwner are options of owner-seal only"
+                - rule: "!(self.template in ['owner-stamp', 'sa-guard']) || self.engine == 'kyverno'"
+                  message: "owner-stamp and sa-guard run on the kyverno engine only"
+              properties:
+                engine:
+                  type: string
+                  enum: [vap, kyverno]
+                  default: vap
+                  description: >-
+                    vap needs nothing installed; kyverno needs Kyverno. Written into: a ValidatingAdmissionPolicy and its binding (vap), or a
+                    Kyverno ValidatingPolicy — a MutatingPolicy for owner-stamp (kyverno).
+                template:
+                  type: string
+                  description: >-
+                    The guardrail, a reviewed CEL rule; the XPolicy page says what each checks. Written into: the policy's validations, in a
+                    policy named wxops-<name>.
+                  enum: [owner-seal, secret-guard, exec-guard, protected, rbac-guard, namespace-guard, env-gate, owner-stamp, sa-guard]
+                mode:
+                  type: string
+                  enum: [Deny, Warn, Audit]
+                  default: Deny
+                  description: >-
+                    Deny refuses; Warn lets the request through with a warning; Audit only records it in the API server's audit log. Written
+                    into: the validationActions.
+                scmOrgs:
+                  type: array
+                  description: >-
+                    The orgs whose "<org>:<team>" groups make a caller an SCM user; nobody else is ever checked. Written into: the policy's
+                    match conditions.
+                  minItems: 1
+                  maxItems: 16
+                  items: {type: string, minLength: 1, maxLength: 63}
+                personaRef:
+                  type: object
+                  description: exec-guard and env-gate — the XPersona whose members are let through.
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 253
+                      description: >-
+                        The XPersona's name. Written into: the policy, as the groups and users in its status.subjects. Until it is ready, nobody
+                        is let through.
+                environments:
+                  type: array
+                  description: >-
+                    env-gate — the environments it guards. Written into: the policy's namespace selector, on the namespaces'
+                    wxops.cloud/environment label.
+                  maxItems: 16
+                  items: {type: string, minLength: 1, maxLength: 63}
+                exemptPersonaRef:
+                  type: object
+                  description: An XPersona the policy never applies to, such as the platform team.
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 253
+                      description: >-
+                        The XPersona's name. Written into: the policy's match conditions, which skip its status.subjects. Until it is ready,
+                        nobody is exempt.
+                temporaryExemptPersonaRef:
+                  type: object
+                  description: An XPersona the policy does not apply to until a given time, for a planned change.
+                  required: [name, until]
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 253
+                      description: The XPersona's name. Written into the policy's match conditions until `until`.
+                    until:
+                      type: string
+                      format: date-time
+                      maxLength: 32
+                      description: >-
+                        When the exemption ends, RFC 3339 in UTC, such as 2026-12-31T18:00:00Z. vap renders the policy again at the first
+                        reconcile after it; kyverno checks it on each request. Written into: status.exemptUntil while it lasts.
+                namespaceSelector:
+                  type: object
+                  description: >-
+                    Applies the policy only in namespaces whose labels match; cluster-scoped objects are always checked. Written into: the
+                    binding's (vap) or the policy's (kyverno) namespace selector.
+                  properties:
+                    matchLabels:
+                      type: object
+                      description: Labels a namespace must have, as in a Kubernetes label selector.
+                      maxProperties: 16
+                      additionalProperties: {type: string, maxLength: 63}
+                    matchExpressions:
+                      type: array
+                      description: Label requirements, as in a Kubernetes label selector.
+                      maxItems: 16
+                      items:
+                        type: object
+                        required: [key, operator]
+                        properties:
+                          key: {type: string, minLength: 1, maxLength: 317, description: 'The label key.'}
+                          operator: {type: string, enum: [In, NotIn, Exists, DoesNotExist], description: 'How the key relates to values.'}
+                          values:
+                            type: array
+                            description: The values, for In and NotIn.
+                            maxItems: 32
+                            items: {type: string, maxLength: 63}
+                ownerPattern:
+                  type: string
+                  maxLength: 256
+                  description: owner-seal — the wxops.cloud/owner label must match this RE2 pattern, such as ^(payment|search)$.
+                immutableOwner:
+                  type: boolean
+                  description: owner-seal — the wxops.cloud/owner label may not change once set.
+            status:
+              type: object
+              properties:
+                created: {type: boolean, description: 'The policy and its binding exist.'}
+                ready: {type: boolean, description: 'The policy is in force, and every persona it names was found and ready.'}
+                synced: {type: boolean, description: 'False when a persona it names is missing or a change could not be applied; syncMessage says why.'}
+                syncMessage: {type: string, description: 'Why it is not synced or not ready, in one line.'}
+                policyName: {type: string, description: 'The rendered policy, wxops-<name>.'}
+                exemptUntil: {type: string, description: 'When the temporary exemption ends, while it is in force.'}

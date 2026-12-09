@@ -1,0 +1,19 @@
+# PerAuth reads acme's teams from Gitea. The two Secrets come from the Gitea steps: a token, and the OAuth app Dex logs in through.
+apiVersion: wxops.cloud/v1alpha1
+kind: XScmConnection
+metadata:
+  name: gitea
+spec:
+  vendor: gitea
+  baseURL: http://gitea.${DOMAIN}
+  credentials:
+    secretRef:
+      namespace: gitea
+      name: gitea-token
+  discovery:
+    orgs:
+      - acme
+  oauth:
+    secretRef:
+      namespace: gitea
+      name: gitea-oauth

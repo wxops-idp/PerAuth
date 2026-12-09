@@ -1,0 +1,12 @@
+# Log in through Gitea: only members of the teams the XScmConnection discovered get in, with groups <org>:<team>.
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexConnector
+metadata:
+  name: gitea
+spec:
+  connectionRef:
+    name: dex
+  connectorID: gitea
+  displayName: Gitea
+  scmConnectionRef:
+    name: gitea

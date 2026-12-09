@@ -1,0 +1,30 @@
+# Dex at http://dex.${DOMAIN} and OpenBao at http://openbao.${DOMAIN}, both installed by make dex. Plain HTTP: this is a local try, not production.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: dex
+  namespace: wxops-platform
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`dex.${DOMAIN}`)
+      services:
+        - name: dex
+          port: 5556
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: openbao
+  namespace: openbao
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`openbao.${DOMAIN}`)
+      services:
+        - name: openbao
+          port: 8200

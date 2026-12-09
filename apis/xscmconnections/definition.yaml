@@ -1,0 +1,123 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xscmconnections.wxops.cloud
+spec:
+  group: wxops.cloud
+  scope: Cluster
+  names:
+    kind: XScmConnection
+    plural: xscmconnections
+    categories: [wxops]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - {name: Vendor, type: string, jsonPath: .spec.vendor}
+        - {name: Teams, type: integer, jsonPath: .status.teamCount}
+        - {name: Ready, type: boolean, jsonPath: .status.ready}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [vendor, credentials, discovery]
+              description: One Git host, read-only — the organisations and teams it finds become login groups.
+              x-kubernetes-validations:
+                - rule: "self.vendor != 'gitea' || has(self.baseURL)"
+                  message: "gitea needs baseURL"
+              properties:
+                vendor:
+                  type: string
+                  enum: [gitea, github]
+                  description: >-
+                    The Git host, read with data sources only — PerAuth never writes to it. Written into: the OpenTofu Workspace that reads
+                    each org, and XDexConnector's connector type.
+                baseURL:
+                  type: string
+                  maxLength: 256
+                  pattern: "^https?://"
+                  description: >-
+                    The host's URL, such as https://gitea.example.com — required for gitea; for github, only for GitHub Enterprise (its API
+                    URL). Written into: each Workspace's provider settings, and XDexConnector's baseURL (gitea) or hostName (GitHub Enterprise).
+                credentials:
+                  type: object
+                  required: [secretRef]
+                  description: A read-only token (Gitea read:organization and read:user; GitHub read:org), by reference — never in the XR.
+                  properties:
+                    secretRef:
+                      type: object
+                      required: [namespace, name]
+                      description: The Secret holding the token. Written into each Workspace's GITEA_TOKEN or GITHUB_TOKEN, as a reference.
+                      properties:
+                        namespace: {type: string, minLength: 1, maxLength: 63, description: 'The Secret''s namespace.'}
+                        name: {type: string, minLength: 1, maxLength: 253, description: 'The Secret''s name.'}
+                        key: {type: string, default: token, maxLength: 253, description: 'The key holding the token.'}
+                discovery:
+                  type: object
+                  required: [orgs]
+                  description: Which organisations and teams to read.
+                  properties:
+                    orgs:
+                      type: array
+                      description: The organisations, by login name. Written into one Workspace each, and status.orgs.
+                      minItems: 1
+                      maxItems: 16
+                      items: {type: string, minLength: 1, maxLength: 100}
+                    teamPrefix:
+                      type: string
+                      maxLength: 100
+                      description: Only teams whose name starts with this, such as k8s-. Written into status.orgs[].teams, as a filter.
+                    maxTeams:
+                      type: integer
+                      minimum: 1
+                      maximum: 500
+                      default: 100
+                      description: At most this many teams per org are listed in status; teamCount stays exact and truncated says so.
+                oauth:
+                  type: object
+                  description: The OAuth app people log in through, for XDexConnector — by reference, never inline.
+                  properties:
+                    secretRef:
+                      type: object
+                      required: [namespace, name]
+                      description: >-
+                        A Secret with keys client-id and client-secret. Written into: status.oauthSecretRef, from where XDexConnector puts the
+                        credential in Dex's connector record.
+                      properties:
+                        namespace: {type: string, minLength: 1, maxLength: 63, description: 'The Secret''s namespace.'}
+                        name: {type: string, minLength: 1, maxLength: 253, description: 'The Secret''s name.'}
+            status:
+              type: object
+              properties:
+                created: {type: boolean, description: 'Every org''s Workspace exists.'}
+                ready: {type: boolean, description: 'Every org was read and nothing failed to apply.'}
+                synced: {type: boolean, description: 'False when an org could not be read; syncMessage says why.'}
+                syncMessage: {type: string, description: 'Why it is not synced or not ready, in one line, such as a token without read:user.'}
+                teamCount: {type: integer, description: 'How many teams all orgs hold, before maxTeams.'}
+                orgs:
+                  type: array
+                  description: What each org holds. XDexConnector reads the teams here.
+                  items:
+                    type: object
+                    properties:
+                      name: {type: string, description: 'The org.'}
+                      teamCount: {type: integer, description: 'Its teams, before maxTeams.'}
+                      truncated: {type: boolean, description: 'More teams than maxTeams; the rest are not listed.'}
+                      teams:
+                        type: array
+                        description: Its teams.
+                        items:
+                          type: object
+                          properties:
+                            name: {type: string, description: 'The team''s name (its slug on GitHub).'}
+                            group: {type: string, description: 'The login group, "<org>:<team>" — what XPersona''s members.teams names.'}
+                oauthSecretRef:
+                  type: object
+                  description: The OAuth app's Secret, for XDexConnector.
+                  properties:
+                    namespace: {type: string, description: 'The Secret''s namespace.'}
+                    name: {type: string, description: 'The Secret''s name.'}

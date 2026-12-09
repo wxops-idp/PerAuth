@@ -1,0 +1,53 @@
+# Every pull request and push to main, and every release: PerAuth on a kind control plane in production mode, then every end-to-end test.
+name: E2E
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running end-to-end run.
+concurrency:
+  group: e2e-${{ github.workflow_ref }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CROSSPLANE_CLI_VERSION: v2.5.0   # the CLI installer wants the "v"; make run passes the chart version 2.5.0
+  PINNIPED_CLI_VERSION: v0.46.0    # the same as the Pinniped the wxops/pinniped chart installs
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+      - name: Install the crossplane CLI
+        run: |
+          curl -sL https://raw.githubusercontent.com/crossplane/cli/main/install.sh | XP_VERSION=${CROSSPLANE_CLI_VERSION} sh
+          sudo mv crossplane /usr/local/bin/
+      - name: Run on a local control plane
+        run: make run
+      - name: Every API's CRD is valid, CEL cost included
+        run: make crd-check
+      - name: Kyverno, for XPolicy's kyverno engine
+        run: make kyverno
+      - name: A LoadBalancer for kind and Traefik on it
+        run: |
+          make lb traefik
+          echo "DOMAIN=$(make -s domain)" >> "$GITHUB_ENV"
+      - name: Production mode — cert-manager, the Dex stack on HTTPS, Pinniped with the impersonation proxy
+        run: make production
+      - name: Install the pinniped CLI
+        run: |
+          curl -fsSLo pinniped "https://get.pinniped.dev/${PINNIPED_CLI_VERSION}/pinniped-cli-linux-amd64"
+          sudo install -m 0755 pinniped /usr/local/bin/pinniped
+      - name: End-to-end tests (both policy engines, Gitea, Dex, real sessions through Pinniped)
+        run: make e2e

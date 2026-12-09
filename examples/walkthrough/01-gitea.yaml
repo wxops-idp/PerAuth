@@ -1,0 +1,71 @@
+# A throwaway Gitea at http://gitea.${DOMAIN}, the Git host whose teams decide everything else. Apply with: envsubst < 01-gitea.yaml | kubectl apply -f -
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitea
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitea
+  namespace: gitea
+spec:
+  selector:
+    matchLabels:
+      app: gitea
+  template:
+    metadata:
+      labels:
+        app: gitea
+    spec:
+      containers:
+        - name: gitea
+          image: gitea/gitea:28.3.0-rootless
+          ports:
+            - containerPort: 3000
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              memory: 256Mi
+              cpu: 100m
+          env:
+            - name: GITEA__security__INSTALL_LOCK
+              value: "true"
+            - name: GITEA__database__DB_TYPE
+              value: sqlite3
+            - name: GITEA__server__ROOT_URL
+              value: "http://gitea.${DOMAIN}/"
+            - name: GITEA__service__DISABLE_REGISTRATION
+              value: "true"
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitea
+  namespace: gitea
+spec:
+  selector:
+    app: gitea
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: gitea
+  namespace: gitea
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`gitea.${DOMAIN}`)
+      services:
+        - name: gitea
+          port: 3000

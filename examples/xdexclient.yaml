@@ -1,0 +1,18 @@
+# Grafana logs in through Dex. The secret is generated once by External Secrets Operator and delivered to Grafana's namespace.
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexClient
+metadata:
+  name: grafana
+spec:
+  connectionRef:
+    name: dex
+  clientID: grafana
+  displayName: Grafana
+  redirectURIs:
+    - https://grafana.example.com/login/generic_oauth
+  secret:
+    source: generate
+    generation: 1
+  deliverTo:               # a Secret with client-id, client-secret and issuer
+    namespace: monitoring
+    name: grafana-oidc

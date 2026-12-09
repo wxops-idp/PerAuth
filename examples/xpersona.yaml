@@ -1,0 +1,24 @@
+# Developers of two SCM teams, in the namespaces their teams own; alice may also read the shared observability namespace.
+apiVersion: wxops.cloud/v1alpha1
+kind: XPersona
+metadata:
+  name: developers
+spec:
+  description: Developers of the payment and search teams
+  members:
+    teams:
+      - acme:payment
+      - acme:search
+      - acme:payment-maintainers
+    owners:
+      - team: acme:payment-maintainers   # maintainers also own what payment owns
+        owner: payment
+    users:
+      - alice
+  bindings:
+    - role: wxops:persona-developers
+      scope: owned        # each namespace labelled wxops.cloud/tenant-namespace=true whose wxops.cloud/owner is a member team
+    - role: wxops:persona-viewers
+      scope: namespaces
+      namespaces:
+        - observability

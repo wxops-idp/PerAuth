@@ -1,0 +1,13 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: xscmconnections.wxops.cloud
+spec:
+  compositeTypeRef:
+    apiVersion: wxops.cloud/v1alpha1
+    kind: XScmConnection
+  mode: Pipeline
+  pipeline:
+  - functionRef:
+      name: wxops-idp-perauthfn-scm
+    step: fn-scm

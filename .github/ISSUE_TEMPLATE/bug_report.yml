@@ -1,0 +1,59 @@
+# A bug: PerAuth does not do what the docs say.
+name: Bug report
+description: PerAuth does not behave as the docs say.
+title: "[BUG] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Check [Troubleshooting](https://wxops-idp.github.io/PerAuth/docs/troubleshooting.html) first — your problem may be there.
+        **Remove tokens, passwords, client secrets and kubeconfigs** from everything you paste.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - XPersona
+        - XPolicy
+        - XScmConnection
+        - XDexConnection, XDexConnector, XDexClient or XDexStaticPassword
+        - Logging in (Dex, Pinniped)
+        - Installing or upgrading
+        - The documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: To reproduce
+      description: The smallest resource that shows it — an `XPersona`, `XPolicy` or other kind, and the Namespace labels if they matter.
+      render: yaml
+  - type: textarea
+    id: status
+    attributes:
+      label: Status and events
+      description: |
+        For example:
+        `kubectl get xpersona payment -o jsonpath='{.status.ready} {.status.syncMessage}{"\n"}'`
+        `kubectl describe xpersona payment`
+      render: shell
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      value: |
+        - PerAuth: (the tag in your Configuration's `spec.package`, or the commit if built from source)
+        - Crossplane:
+        - Kubernetes, and where it runs (kind, k3s, a managed cluster):
+        - Dex and Pinniped charts, if logging in is involved:
+    validations:
+      required: true

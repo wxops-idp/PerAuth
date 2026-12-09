@@ -1,0 +1,40 @@
+# What Crossplane needs to compose PerAuth's kinds (ADR-005), aggregated into Crossplane's own role: an XPersona's bindings — `bind` only PerAuth's
+# roles, no escalate, no writes to roles, never cluster-admin — an XPolicy's ValidatingAdmissionPolicy and binding, and the XDex* kinds' External Secrets
+# Operator objects. A new bindable role is added here, in review.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wxops:crossplane:perauth
+  labels:
+    rbac.crossplane.io/aggregate-to-crossplane: "true"
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["rolebindings", "clusterrolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles"]
+    verbs: ["bind"]
+    resourceNames:
+      - wxops:persona-viewers
+      - wxops:persona-developers
+      - wxops:persona-owners
+      - wxops:persona-platform
+      - wxops:platform-view
+      - wxops:platform-admin
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingadmissionpolicies", "validatingadmissionpolicybindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # XPolicy's kyverno engine. Grants nothing until Kyverno is installed.
+  - apiGroups: ["policies.kyverno.io"]
+    resources: ["validatingpolicies", "mutatingpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # The XDex* kinds: records pushed to Dex's store, a generated secret, a credential delivered to an application. Grants nothing until ESO is installed.
+  - apiGroups: ["external-secrets.io"]
+    resources: ["externalsecrets", "pushsecrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["generators.external-secrets.io"]
+    resources: ["passwords"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]

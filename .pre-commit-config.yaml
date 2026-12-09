@@ -1,0 +1,12 @@
+# Checks before each commit. Install once: pip install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: api-reference
+        name: API reference matches the XRDs and examples
+        description: Every XRD field has a description, and docs/docs/reference/ is what make reference writes.
+        entry: python docs/scripts/reference.py --check
+        language: python
+        additional_dependencies: [pyyaml]
+        files: ^(apis/.*/definition\.yaml|examples/[^/]*\.yaml|docs/docs/reference/.*\.md|docs/scripts/reference\.py)$
+        pass_filenames: false

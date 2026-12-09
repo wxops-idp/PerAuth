@@ -1,0 +1,31 @@
+# Chapter 4 of the demo: PerAuth reads acme's teams from Gitea, and Dex logs people in with Gitea. Apply with envsubst (DOMAIN).
+apiVersion: wxops.cloud/v1alpha1
+kind: XScmConnection
+metadata:
+  name: gitea
+spec:
+  vendor: gitea
+  baseURL: http://gitea.${DOMAIN}
+  credentials:
+    secretRef:
+      namespace: gitea
+      name: gitea-token
+  discovery:
+    orgs:
+      - acme
+  oauth:
+    secretRef:
+      namespace: gitea
+      name: gitea-oauth
+---
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexConnector
+metadata:
+  name: gitea
+spec:
+  connectionRef:
+    name: dex
+  connectorID: gitea
+  displayName: Gitea
+  scmConnectionRef:
+    name: gitea

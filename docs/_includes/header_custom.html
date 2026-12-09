@@ -1,0 +1,18 @@
+<button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch between light and dark mode" title="Switch between light and dark mode">
+  <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M1.5 12h3M19.5 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+</button>
+{%- if site.archived.enabled %}
+<!-- Archived version banner: moved to the top of the page content (stays in the header without JavaScript) -->
+<div class="archived-banner" id="archived-banner" role="note">
+  You are reading the archived <strong>{{ site.archived.version }}</strong> docs of {{ site.title }}.
+  <a href="{{ site.archived.latest_url }}">Go to the latest docs →</a>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var banner = document.getElementById("archived-banner");
+    var main = document.querySelector(".main-content");
+    if (banner && main) main.insertBefore(banner, main.firstChild);
+  });
+</script>
+{%- endif %}

@@ -1,0 +1,38 @@
+# A question: how to set something up or use it.
+name: Question or help
+description: How do I set this up, use it, or make it fit my cluster?
+title: "[QUESTION] "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about using PerAuth. The [documentation](https://wxops-idp.github.io/PerAuth/) may already answer it — and if it does not, the
+        answer here can become a docs page. **Remove tokens, passwords, client secrets and kubeconfigs** from everything you paste.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you are trying to do
+      description: The goal, not only the error.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: The resources you applied, the commands you ran, the doc page you followed, and where it stopped.
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Where it runs
+      options:
+        - The local control plane (make run)
+        - k3s or another self-managed cluster
+        - A managed cluster (EKS, GKE, AKS, ...)
+        - Not installed yet
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Status, events or error messages, if any.
+      render: shell

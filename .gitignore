@@ -1,0 +1,6 @@
+_output/
+*.xpkg
+.DS_Store
+docs/badges/
+# Binaries from a local `go build` in a function folder
+functions/*/fn-*

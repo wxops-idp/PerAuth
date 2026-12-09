@@ -1,0 +1,27 @@
+apiVersion: dev.crossplane.io/v1alpha1
+kind: Project
+metadata:
+  name: perauth
+spec:
+  architectures:
+  - amd64
+  - arm64
+  crossplane:
+    version: '>=v2.5.0'
+  dependencies:
+  - k8s:
+      version: v1.36.0
+    type: k8s
+  - type: xpkg
+    xpkg:
+      apiVersion: pkg.crossplane.io/v1
+      kind: Provider
+      package: xpkg.upbound.io/upbound/provider-opentofu
+      version: v1.1.9
+  description: Your SCM organisation decides who logs in and what they may do in Kubernetes.
+  license: Apache-2.0
+  repository: ghcr.io/wxops-idp/perauth
+  schemas:
+    languages:
+    - go
+  source: github.com/wxops-idp/PerAuth

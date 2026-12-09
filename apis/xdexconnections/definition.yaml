@@ -1,0 +1,75 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xdexconnections.wxops.cloud
+spec:
+  group: wxops.cloud
+  scope: Cluster
+  names:
+    kind: XDexConnection
+    plural: xdexconnections
+    categories: [wxops]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - {name: Issuer, type: string, jsonPath: .spec.issuer}
+        - {name: Ready, type: boolean, jsonPath: .status.ready}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [issuer]
+              description: >-
+                One Dex, installed by the W'xOps dexidp chart. PerAuth writes records to its store and reads its config ExternalSecret; it
+                never installs Dex.
+              properties:
+                issuer:
+                  type: string
+                  maxLength: 256
+                  pattern: "^https?://[^/]+(/.*[^/])?$"
+                  description: >-
+                    Dex's issuer, exactly as the chart sets it, with no trailing slash, such as https://dex.example.com. Written into: every
+                    connector's redirectURI (<issuer>/callback), status.callbackURL, and the issuer key of every delivered client Secret.
+                namespace:
+                  type: string
+                  default: wxops-platform
+                  maxLength: 63
+                  description: >-
+                    Dex's namespace. Written into: where PerAuth reads the config ExternalSecret, and puts the Secrets it generates for clients
+                    and users.
+                configExternalSecret:
+                  type: string
+                  default: dex-config
+                  maxLength: 253
+                  description: The chart's config ExternalSecret (its dynamicConfig.secretName). Read only, for readiness and the issuer check.
+                secretStoreRef:
+                  type: object
+                  default: {}
+                  description: The ClusterSecretStore the chart reads, which records are written to.
+                  properties:
+                    name:
+                      type: string
+                      default: vault-platform
+                      maxLength: 253
+                      description: The ClusterSecretStore's name. Written into every record's PushSecret and every delivered client's ExternalSecret.
+                prefix:
+                  type: string
+                  default: dex
+                  maxLength: 100
+                  pattern: "^[a-z0-9]([a-z0-9/_-]*[a-z0-9])?$"
+                  description: >-
+                    The record path prefix, matching the chart's dynamicConfig.sources. Written into: every record key —
+                    <prefix>/connectors/<id>, <prefix>/clients/<id> and <prefix>/users/<username>.
+            status:
+              type: object
+              properties:
+                created: {type: boolean, description: 'Always true — a connection composes nothing.'}
+                ready: {type: boolean, description: "Dex's config renders (its ExternalSecret is Ready) and Dex runs with spec.issuer."}
+                synced: {type: boolean, description: 'Same as ready; syncMessage says what is wrong.'}
+                syncMessage: {type: string, description: 'Why it is not ready — the chart is missing, a record breaks the render, or the issuer differs.'}
+                callbackURL: {type: string, description: '<issuer>/callback — the redirect URI an OAuth app on a Git host registers for Dex.'}

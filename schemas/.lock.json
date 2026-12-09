@@ -1,0 +1,7 @@
+{
+  "packages": {
+    "fs://apis": "65b6fc5363cf652811610cdecf93e9ac7097e58d8f7ba9522555c3d1f03382eb",
+    "k8s://v1.36.0": "v1.36.0",
+    "xpkg://xpkg.upbound.io/upbound/provider-opentofu:v1.1.9": "sha256:1c4336609d0fde8ed0c4b70e31fc5ab1bf2116490191909d577daf010c9de6e7"
+  }
+}

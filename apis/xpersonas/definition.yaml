@@ -1,0 +1,181 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: xpersonas.wxops.cloud
+spec:
+  group: wxops.cloud
+  scope: Cluster
+  names:
+    kind: XPersona
+    plural: xpersonas
+    categories: [wxops]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - {name: Ready, type: boolean, jsonPath: .status.ready}
+        - {name: Subjects, type: integer, jsonPath: .status.subjectCount}
+        - {name: Bindings, type: integer, jsonPath: .status.bindingCount}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [description]
+              description: Who belongs to a persona, and the roles it gets, where.
+              x-kubernetes-validations:
+                - rule: "!has(self.members.owners) || self.members.owners.all(o, has(self.members.teams) && o.team in self.members.teams)"
+                  message: "an owner mapping names one of this persona's teams"
+              properties:
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+                  description: What this persona may do, in one line, for the people reading it.
+                environments:
+                  type: array
+                  description: >-
+                    Environments this persona is trusted with, such as prod. Written into: the env-gate XPolicy whose personaRef names this persona,
+                    as the environments its members may change.
+                  maxItems: 16
+                  items: {type: string, maxLength: 63, pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"}
+                members:
+                  type: object
+                  default: {}
+                  description: Who belongs to the persona. Each member becomes an RBAC subject; status.subjects lists them.
+                  properties:
+                    teams:
+                      type: array
+                      description: >-
+                        SCM teams as "<org>:<team>", the group your login provider sends. A team owns the tenant namespaces whose
+                        wxops.cloud/owner label is its team part. Written into: a Group subject of every binding — with scope owned, only in
+                        the namespaces the team owns.
+                      maxItems: 64
+                      items:
+                        type: string
+                        maxLength: 253
+                        pattern: "^[^:\\s]+:[^:\\s]+$"
+                        x-kubernetes-validations:
+                          - {rule: "!self.startsWith('system:')", message: "a system: group is Kubernetes' own"}
+                    groups:
+                      type: array
+                      description: >-
+                        Other login groups, not SCM teams; they own no namespace. Written into: a Group subject of the namespaces and cluster
+                        bindings.
+                      maxItems: 64
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 253
+                        x-kubernetes-validations:
+                          - {rule: "!self.startsWith('system:')", message: "a system: group is Kubernetes' own"}
+                    users:
+                      type: array
+                      description: >-
+                        Individual users by login name — prefer a team. Written into: a User subject of the namespaces and cluster bindings.
+                      maxItems: 64
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 253
+                        x-kubernetes-validations:
+                          - {rule: "!self.startsWith('system:')", message: "a system: user is Kubernetes' own; use serviceAccounts"}
+                    serviceAccounts:
+                      type: array
+                      description: >-
+                        In-cluster identities, such as agents. Written into: a ServiceAccount subject of the namespaces and cluster bindings.
+                      maxItems: 32
+                      items:
+                        type: object
+                        required: [namespace, name]
+                        properties:
+                          namespace: {type: string, minLength: 1, maxLength: 63, description: 'The ServiceAccount''s namespace.'}
+                          name: {type: string, minLength: 1, maxLength: 253, description: 'The ServiceAccount''s name.'}
+                    owners:
+                      type: array
+                      description: >-
+                        A team that also owns another owner's namespaces — "acme:payment-maintainers" owning what payment owns. Written into:
+                        the owned bindings of that owner's namespaces, for that team.
+                      maxItems: 16
+                      items:
+                        type: object
+                        required: [team, owner]
+                        properties:
+                          team: {type: string, maxLength: 253, description: 'One of members.teams, as "<org>:<team>".'}
+                          owner: {type: string, minLength: 1, maxLength: 63, description: 'The wxops.cloud/owner label value it also owns.'}
+                bindings:
+                  type: array
+                  description: The roles this persona gets, and where. Each role at most once.
+                  maxItems: 6
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [role]
+                  items:
+                    type: object
+                    required: [role]
+                    x-kubernetes-validations:
+                      - rule: "self.scope != 'cluster' || self.role.startsWith('wxops:platform-')"
+                        message: "scope cluster binds only a wxops:platform-* role"
+                      - rule: "self.scope == 'cluster' || !self.role.startsWith('wxops:platform-')"
+                        message: "a wxops:platform-* role is bound with scope cluster only"
+                      - rule: "self.scope != 'namespaces' || (has(self.namespaces) && size(self.namespaces) > 0)"
+                        message: "scope namespaces needs at least one namespace"
+                      - rule: "self.scope == 'namespaces' || !has(self.namespaces) || size(self.namespaces) == 0"
+                        message: "namespaces are listed only with scope namespaces"
+                    properties:
+                      role:
+                        type: string
+                        description: >-
+                          The ClusterRole to bind, from deploy/roles.yaml. Written into: the binding's roleRef and its name,
+                          wxops-<persona>-<role without "wxops:"> — so a new role is a new binding.
+                        enum:
+                          - wxops:persona-viewers
+                          - wxops:persona-developers
+                          - wxops:persona-owners
+                          - wxops:persona-platform
+                          - wxops:platform-view
+                          - wxops:platform-admin
+                      scope:
+                        type: string
+                        enum: [owned, namespaces, cluster]
+                        default: owned
+                        description: >-
+                          Where the role applies. owned — every tenant namespace a member team owns; namespaces — the listed ones; cluster —
+                          cluster-wide, wxops:platform-* roles only. Written into: a RoleBinding per owned or listed namespace, or one
+                          ClusterRoleBinding.
+                      namespaces:
+                        type: array
+                        description: With scope namespaces, the namespaces to bind in. Written into one RoleBinding in each.
+                        maxItems: 32
+                        items: {type: string, minLength: 1, maxLength: 63}
+            status:
+              type: object
+              properties:
+                created: {type: boolean, description: 'Every binding it composes exists.'}
+                ready: {type: boolean, description: 'Every binding exists and nothing failed to apply.'}
+                synced: {type: boolean, description: 'False when a change could not be applied; syncMessage says why.'}
+                syncMessage: {type: string, description: 'Why it is not synced or not ready, in one line.'}
+                subjectCount: {type: integer, description: 'How many subjects the members resolved to.'}
+                bindingCount: {type: integer, description: 'How many RoleBindings and ClusterRoleBindings it made.'}
+                subjects:
+                  type: array
+                  description: The resolved RBAC subjects, read by XPolicy's personaRef and exemptions.
+                  items:
+                    type: object
+                    properties:
+                      kind: {type: string, description: 'Group, User or ServiceAccount.'}
+                      name: {type: string, description: 'The group, user or ServiceAccount name.'}
+                      namespace: {type: string, description: 'A ServiceAccount''s namespace.'}
+                      apiGroup: {type: string, description: 'rbac.authorization.k8s.io for a Group or User.'}
+                bindings:
+                  type: array
+                  description: Each binding it made.
+                  items:
+                    type: object
+                    properties:
+                      kind: {type: string, description: 'RoleBinding or ClusterRoleBinding.'}
+                      name: {type: string, description: 'wxops-<persona>-<role>.'}
+                      namespace: {type: string, description: 'A RoleBinding''s namespace.'}
+                      role: {type: string, description: 'The ClusterRole it binds.'}

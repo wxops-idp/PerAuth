@@ -1,0 +1,55 @@
+# The demo's diagram: every box and arrow of the finished setup. story.py hides, reveals and colours them frame by frame (classes below).
+vars: {
+  d2-config: {
+    sketch: true
+    pad: 24
+    layout-engine: elk
+  }
+}
+
+classes: {
+  hide: {style: {opacity: 0}}
+  idle: {style: {stroke: "#9a9a9a"; fill: "#ffffff"; font-color: "#555555"; stroke-width: 2}}
+  new: {style: {stroke: "#1a73e8"; fill: "#e8f0fe"; font-color: "#0b3d91"; stroke-width: 3}}
+  ok: {style: {stroke: "#188038"; fill: "#e6f4ea"; font-color: "#0d652d"; stroke-width: 3}}
+  no: {style: {stroke: "#d93025"; fill: "#fce8e6"; font-color: "#a50e0e"; stroke-width: 3}}
+  e-hide: {style: {opacity: 0}}
+  e-idle: {style: {stroke: "#b0b0b0"; stroke-width: 2}}
+  e-on: {style: {stroke: "#1a73e8"; stroke-width: 4}}
+  e-ok: {style: {stroke: "#188038"; stroke-width: 4}}
+  e-no: {style: {stroke: "#d93025"; stroke-width: 4}}
+}
+
+direction: right
+
+title: "PerAuth" {shape: text; near: top-center; style: {font-size: 34; bold: true}}
+
+who: "bob@example.com\nacme:payment" {shape: person; width: 90; height: 110; style.font-size: 30}
+git: "Gitea\nacme teams" {width: 250; height: 90; style.font-size: 30}
+
+k8s: "kind cluster" {
+  style.font-size: 30
+  traefik: "Traefik\nLoadBalancer" {width: 250; height: 90; style.font-size: 30}
+  pinniped: "Pinniped\nlogin + proxy" {width: 250; height: 90; style.font-size: 30}
+  dex: "Dex" {width: 250; height: 90; style.font-size: 30}
+  xp: "Crossplane\n+ PerAuth" {width: 250; height: 90; style.font-size: 30}
+  api: "API server" {
+    style.font-size: 30
+    rbac: "RBAC\nfrom XPersona" {width: 250; height: 90; style.font-size: 30}
+    guard: "Guardrails\nfrom XPolicy" {width: 290; height: 90; style.font-size: 30}
+  }
+}
+
+result: "decision" {width: 380; height: 90; style.font-size: 30}
+
+who -> k8s.traefik
+k8s.traefik -> k8s.pinniped
+k8s.pinniped -> k8s.dex
+k8s.dex -> git
+k8s.pinniped -> k8s.api.rbac
+k8s.api.rbac -> k8s.api.guard
+k8s.api.guard -> result
+k8s.xp -> git
+k8s.xp -> k8s.dex
+k8s.xp -> k8s.api.rbac
+k8s.xp -> k8s.api.guard

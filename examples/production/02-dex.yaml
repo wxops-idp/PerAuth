@@ -1,0 +1,23 @@
+# Dex's HTTPS issuer, and the Pinniped Supervisor as a Dex client. Its credential is delivered in Pinniped's shape, so nobody copies a secret.
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexConnection
+metadata:
+  name: dex
+spec:
+  issuer: https://dex.${DOMAIN}
+---
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexClient
+metadata:
+  name: pinniped-supervisor
+spec:
+  connectionRef:
+    name: dex
+  clientID: pinniped-supervisor
+  displayName: Kubernetes
+  redirectURIs:
+    - https://supervisor.${DOMAIN}/callback
+  deliverTo:
+    namespace: pinniped-supervisor
+    name: pinniped-supervisor-client-credentials
+    format: pinniped

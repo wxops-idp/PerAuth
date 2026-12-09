@@ -1,0 +1,13 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: xpersonas.wxops.cloud
+spec:
+  compositeTypeRef:
+    apiVersion: wxops.cloud/v1alpha1
+    kind: XPersona
+  mode: Pipeline
+  pipeline:
+  - functionRef:
+      name: wxops-idp-perauthfn-persona
+    step: fn-persona

@@ -1,0 +1,13 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: xdexclients.wxops.cloud
+spec:
+  compositeTypeRef:
+    apiVersion: wxops.cloud/v1alpha1
+    kind: XDexClient
+  mode: Pipeline
+  pipeline:
+  - functionRef:
+      name: wxops-idp-perauthfn-dex
+    step: fn-dex
