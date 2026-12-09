@@ -44,7 +44,7 @@ budget. Bound every array (`maxItems`) and string (`maxLength`) a rule touches, 
 ## Releasing
 
 Versions are `vX.Y.Z` (`vX.Y.Z-rc.N` for a pre-release): the git tag, the Configuration package `ghcr.io/wxops-idp/perauth:vX.Y.Z` and the
-`CHANGELOG.md` section all carry the same one. Release from a clean, up-to-date `main`, with [git-cliff](https://git-cliff.org) installed:
+`CHANGELOG.md` section all carry the same one. Release from an up-to-date `main`, with [git-cliff](https://git-cliff.org) installed:
 
 ```bash
 make release-notes VERSION=v0.1.0   # preview the notes, written from the Conventional Commits since the last tag
@@ -52,9 +52,10 @@ make release VERSION=v0.1.0         # unit tests, CHANGELOG.md, the chore(releas
 git push origin main v0.1.0         # the Release workflow: CI and E2E on the tag, then build, push, sign and publish the GitHub release
 ```
 
-`make release` refuses a malformed version, a branch other than `main`, a dirty tree, a tag that exists already, and a release with no commit to note.
-For highlights, breaking changes and upgrade steps, commit [`release-notes/vX.Y.Z.md`](release-notes/README.md) first — required when the release has a
-breaking change; it opens the GitHub release, above the changelog.
+`make release` refuses a malformed version, a branch other than `main`, uncommitted changes outside those folders, a tag that exists already, and a release with no commit to note.
+For highlights, breaking changes and upgrade steps, write [`release-notes/vX.Y.Z.md`](release-notes/README.md) — required when the release has a
+breaking change; it opens the GitHub release, above the changelog. `make release` commits it in the release commit, together with `CHANGELOG.md`
+and any change under `docs/` and `development-docs/`; commit everything else first.
 
 ## Commits and pull requests
 
