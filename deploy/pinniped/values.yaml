@@ -1,0 +1,62 @@
+# The wxops/pinniped chart for make pinniped: Supervisor and Concierge on HTTPS behind Traefik, the impersonation proxy, Dex as the upstream with
+# the password grant. ${DOMAIN} and ${DEX_CA} are filled by envsubst.
+global:
+  domain: ${DOMAIN}
+  certManager:
+    enabled: true
+    issuerRef:
+      name: wxops-idp-ca-issuer
+      kind: ClusterIssuer
+  ingress:
+    enabled: true
+
+concierge:
+  credentialIssuer:
+    impersonationProxy:
+      mode: enabled
+      externalEndpoint: hub-cp.${DOMAIN}
+  tls:
+    certManager:
+      certificate:
+        secretName: concierge-tls-secret
+        dnsNames:
+          - hub-cp.${DOMAIN}
+  ingress:
+    hostPrefix: hub-cp
+    annotations:
+      kubernetes.io/ingress.class: traefik
+  jwtAuthenticator:
+    create: true
+    name: dex-jwt-authenticator
+    issuer: https://supervisor.${DOMAIN}
+    audience: hub-cluster
+    certificateAuthorityDataSource:
+      kind: Secret
+      name: concierge-tls-secret
+      key: ca.crt
+
+supervisor:
+  tls:
+    certManager:
+      certificate:
+        secretName: supervisor-tls-secret
+        dnsNames:
+          - supervisor.${DOMAIN}
+  ingress:
+    hostPrefix: supervisor
+    annotations:
+      kubernetes.io/ingress.class: traefik
+    traefik:
+      tlsPassthrough: true
+      tlsSecretName: supervisor-tls-secret
+  federationDomain:
+    create: true
+    issuer: https://supervisor.${DOMAIN}
+  identityProviders:
+    dex:
+      create: true
+      issuer: https://dex.${DOMAIN}
+      certificateAuthorityData: ${DEX_CA}
+      allowPasswordGrant: true
+      # Delivered by the XDexClient pinniped-supervisor (deliverTo.format: pinniped) — no secret is copied by hand.
+      clientSecretName: pinniped-supervisor-client-credentials

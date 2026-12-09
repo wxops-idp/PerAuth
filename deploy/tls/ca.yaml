@@ -1,0 +1,33 @@
+# A private CA for the local control plane: a self-signed root, and the ClusterIssuer every certificate here is signed by.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: wxops-idp-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wxops-idp-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: wxops-idp-ca
+  secretName: wxops-idp-ca-secret
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: wxops-idp-selfsigned
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: wxops-idp-ca-issuer
+spec:
+  ca:
+    secretName: wxops-idp-ca-secret

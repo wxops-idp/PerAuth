@@ -1,0 +1,25 @@
+# Two local Dex users for the password login, in the same groups the Gitea teams give: alice in acme:platform, bob in acme:payment.
+# Their passwords are generated once, in Secrets wxops-platform/user-alice-1 and user-bob-1.
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexStaticPassword
+metadata:
+  name: alice
+spec:
+  connectionRef:
+    name: dex
+  email: alice@example.com
+  username: alice
+  groups:
+    - acme:platform
+---
+apiVersion: wxops.cloud/v1alpha1
+kind: XDexStaticPassword
+metadata:
+  name: bob
+spec:
+  connectionRef:
+    name: dex
+  email: bob@example.com
+  username: bob
+  groups:
+    - acme:payment

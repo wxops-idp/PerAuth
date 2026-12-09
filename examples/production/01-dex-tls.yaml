@@ -1,0 +1,31 @@
+# Dex on HTTPS at https://dex.${DOMAIN}: a certificate from the private CA, and Traefik terminating TLS in front of Dex.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dex-tls
+  namespace: wxops-platform
+spec:
+  secretName: dex-tls
+  dnsNames:
+    - dex.${DOMAIN}
+  issuerRef:
+    name: wxops-idp-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: dex-tls
+  namespace: wxops-platform
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`dex.${DOMAIN}`)
+      services:
+        - name: dex
+          port: 5556
+  tls:
+    secretName: dex-tls
