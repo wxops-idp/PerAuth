@@ -37,7 +37,7 @@ aggregationRule:
     - matchLabels: {wxops.cloud/aggregate-to-persona-platform: "true"}
 ---
 # Workloads and what they need around them — developers and owners. No Pods directly, only `delete` to restart one; no ServiceAccounts, Secrets,
-# Roles or RoleBindings.
+# Roles or RoleBindings. No */scale either: XPolicy's protected cannot see it, so replicas are changed in the workload itself.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -47,7 +47,7 @@ metadata:
     wxops.cloud/aggregate-to-persona-owners: "true"
 rules:
   - apiGroups: ["apps"]
-    resources: ["deployments", "deployments/scale", "statefulsets", "statefulsets/scale"]
+    resources: ["deployments", "statefulsets"]
     verbs: ["create", "update", "patch", "delete"]
   - apiGroups: ["batch"]
     resources: ["jobs", "cronjobs"]

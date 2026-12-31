@@ -161,7 +161,7 @@ spec:
                 bindingCount: {type: integer, description: 'How many RoleBindings and ClusterRoleBindings it made.'}
                 subjects:
                   type: array
-                  description: The resolved RBAC subjects, read by XPolicy's personaRef and exemptions.
+                  description: The RBAC subjects its members resolved to.
                   items:
                     type: object
                     properties:

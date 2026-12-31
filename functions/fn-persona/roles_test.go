@@ -68,3 +68,16 @@ func TestEveryRoleAPersonaMayBindIsDefinedAndBindableByCrossplaneOnly(t *testing
 		t.Errorf("roles in the XRD vs bindable by Crossplane -xrd +bindable:\n%s", diff)
 	}
 }
+
+func TestNoPieceGrantsScaleWhichTheProtectedGuardrailCannotSee(t *testing.T) {
+	for _, d := range docs(t, "../../deploy/roles.yaml") {
+		rules, _ := d["rules"].([]any)
+		for _, r := range rules {
+			for _, res := range sortedStrings(r.(map[string]any)["resources"].([]any)) {
+				if strings.HasSuffix(res, "/scale") {
+					t.Errorf("%v grants %s", d["metadata"].(map[string]any)["name"], res)
+				}
+			}
+		}
+	}
+}

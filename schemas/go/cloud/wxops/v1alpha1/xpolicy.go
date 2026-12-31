@@ -225,7 +225,7 @@ type XPolicySpecEngine string
 
 // XPolicySpecExemptPersonaRef An XPersona the policy never applies to, such as the platform team.
 type XPolicySpecExemptPersonaRef struct {
-	// Name The XPersona's name. Written into: the policy's match conditions, which skip its status.subjects. Until it is ready, nobody is exempt.
+	// Name The XPersona's name. Written into: the policy's match conditions, which skip its members. Until it exists, nobody is exempt.
 	Name *string `json:"name,omitempty"`
 }
 
@@ -258,7 +258,7 @@ type XPolicySpecNamespaceSelector struct {
 
 // XPolicySpecPersonaRef exec-guard and env-gate — the XPersona whose members are let through.
 type XPolicySpecPersonaRef struct {
-	// Name The XPersona's name. Written into: the policy, as the groups and users in its status.subjects. Until it is ready, nobody is let through.
+	// Name The XPersona's name. Written into: the policy, as its members' groups and users. Until it exists, nobody is let through.
 	Name *string `json:"name,omitempty"`
 }
 
@@ -337,7 +337,7 @@ type XPolicyStatus struct {
 	// PolicyName The rendered policy, wxops-<name>.
 	PolicyName *string `json:"policyName,omitempty"`
 
-	// Ready The policy is in force, and every persona it names was found and ready.
+	// Ready The policy is in force, and every persona it names was found.
 	Ready *bool `json:"ready,omitempty"`
 
 	// SyncMessage Why it is not synced or not ready, in one line.

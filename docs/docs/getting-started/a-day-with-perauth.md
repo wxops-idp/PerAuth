@@ -1,7 +1,7 @@
 ---
 title: A day with PerAuth
 parent: Getting started
-nav_order: 6
+nav_order: 4
 description: "One day with PerAuth: what Bob may do, what he tries to break, and what stops him — every step run on a real cluster."
 ---
 

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +12,7 @@ import (
 )
 
 const personaSRE = `{"apiVersion":"wxops.cloud/v1alpha1","kind":"XPersona","metadata":{"name":"sre"},
-  "spec":{"description":"d"},"status":{"ready":true,"subjects":[{"kind":"Group","name":"acme:sre","apiGroup":"rbac.authorization.k8s.io"}]}}`
+  "spec":{"description":"d","members":{"teams":["acme:sre"]}}}`
 
 func newRequest(xr string, observed ...string) *fnv1.RunFunctionRequest {
 	req := &fnv1.RunFunctionRequest{
@@ -84,14 +83,17 @@ func TestATemporaryExemptionRendersAgainWhenItEnds(t *testing.T) {
 	}
 }
 
-func TestAPersonaNotYetResolvedExemptsNobodyAndSaysSo(t *testing.T) {
+func TestAPersonaWhoseBindingsFailStillExemptsItsMembers(t *testing.T) {
+	// Crossplane writes no status while a binding cannot be applied, such as one in a namespace that does not exist.
 	req := newRequest(secretGuard, "policy", "binding")
-	req.RequiredResources[personasKey].Items[0].Resource = resource.MustStructJSON(strings.Replace(personaSRE, `"ready":true,`, "", 1))
+	req.RequiredResources[personasKey].Items[0].Resource = resource.MustStructJSON(`{"apiVersion":"wxops.cloud/v1alpha1","kind":"XPersona",
+	  "metadata":{"name":"sre"},"spec":{"description":"d","members":{"teams":["acme:sre"],"groups":["oncall","acme:sre"],"users":["paula"]}}}`)
 	rsp := run(t, req)
-	if s := status(rsp); s["ready"] != false || !strings.Contains(fmt.Sprint(s["syncMessage"]), "persona 'sre' not found or not ready") {
-		t.Errorf("status = %v; want not ready until the persona has resolved its members", s)
+	policy := rsp.GetDesired().GetResources()["policy"].GetResource().String()
+	if !strings.Contains(policy, "g in ['acme:sre', 'oncall']") || !strings.Contains(policy, "username in ['paula']") {
+		t.Errorf("policy = %s; want the persona's teams, groups and users exempt", policy)
 	}
-	if strings.Contains(rsp.GetDesired().GetResources()["policy"].GetResource().String(), "acme:sre") {
-		t.Error("want nobody exempt while the persona is not ready")
+	if s := status(rsp); s["ready"] != true || s["synced"] != true {
+		t.Errorf("status = %v; want ready and synced", s)
 	}
 }

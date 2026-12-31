@@ -52,10 +52,10 @@ Every field, as `kubectl explain xpolicy.spec --recursive` shows it on a cluster
 | `spec.mode` | string | default `Deny`; one of `Deny`, `Warn`, `Audit` | Deny refuses; Warn lets the request through with a warning; Audit only records it in the API server's audit log. | The validationActions. |
 | `spec.scmOrgs` | []string | **required**; 1–16 items; each: 1–63 chars | The orgs whose "&lt;org&gt;:&lt;team&gt;" groups make a caller an SCM user; nobody else is ever checked. | The policy's match conditions. |
 | `spec.personaRef` | object |  | exec-guard and env-gate — the XPersona whose members are let through. | — |
-| `spec.personaRef.name` | string | **required**; 1–253 chars | The XPersona's name. | The policy, as the groups and users in its status.subjects. Until it is ready, nobody is let through. |
+| `spec.personaRef.name` | string | **required**; 1–253 chars | The XPersona's name. | The policy, as its members' groups and users. Until it exists, nobody is let through. |
 | `spec.environments` | []string | ≤ 16 items; each: 1–63 chars | env-gate — the environments it guards. | The policy's namespace selector, on the namespaces' wxops.cloud/environment label. |
 | `spec.exemptPersonaRef` | object |  | An XPersona the policy never applies to, such as the platform team. | — |
-| `spec.exemptPersonaRef.name` | string | **required**; 1–253 chars | The XPersona's name. | The policy's match conditions, which skip its status.subjects. Until it is ready, nobody is exempt. |
+| `spec.exemptPersonaRef.name` | string | **required**; 1–253 chars | The XPersona's name. | The policy's match conditions, which skip its members. Until it exists, nobody is exempt. |
 | `spec.temporaryExemptPersonaRef` | object |  | An XPersona the policy does not apply to until a given time, for a planned change. | — |
 | `spec.temporaryExemptPersonaRef.name` | string | **required**; 1–253 chars | The XPersona's name. | The policy's match conditions until `until`. |
 | `spec.temporaryExemptPersonaRef.until` | string (date-time) | **required**; ≤ 32 chars | When the exemption ends, RFC 3339 in UTC, such as 2026-12-31T18:00:00Z. vap renders the policy again at the first reconcile after it; kyverno checks it on each request. | Status.exemptUntil while it lasts. |
@@ -79,7 +79,7 @@ The API server also refuses an XR that breaks one of these rules:
 
 <!-- /fields -->
 
-A persona that does not exist, or has not resolved its members yet, makes a policy stricter, never looser — it lets nobody through, or
+A persona that does not exist makes a policy stricter, never looser — it lets nobody through, or
 exempts nobody — and `status.syncMessage` says so.
 
 ## Templates
@@ -97,6 +97,10 @@ Which to choose, who each one stops and how to roll them out: [policies in pract
 | `env-gate` | any change in a namespace whose `wxops.cloud/environment` is one of `environments`, except by members of `personaRef` trusted with it |
 | `owner-stamp` | nothing — it labels a namespaced object created or updated without `wxops.cloud/owner` with its tenant namespace's owner. **kyverno only** |
 | `sa-guard` | running a workload as a ServiceAccount none of the caller's teams owns (`default` is always allowed). **kyverno only** |
+
+`owner-seal` and `env-gate` cover subresources too, such as `kubectl scale` or an eviction; `owner-seal` judges one by its namespace's owner when the
+request carries no owner label. `protected` cannot see a scale, because the request carries none of the workload's labels: PerAuth's developer and owner
+roles do not grant `kubectl scale`, so do not add `*/scale` to a role whose members `protected` must stop.
 
 A caller's teams are the team part of their `<org>:<team>` groups, plus any owner an XPersona maps their team to (`members.owners`).
 
@@ -117,7 +121,7 @@ after `until`. Under `Deny`, a Kyverno policy refuses whatever Kyverno cannot ch
 | Field | Format | What it says |
 |---|---|---|
 | `status.created` | boolean | The policy and its binding exist. |
-| `status.ready` | boolean | The policy is in force, and every persona it names was found and ready. |
+| `status.ready` | boolean | The policy is in force, and every persona it names was found. |
 | `status.synced` | boolean | False when a persona it names is missing or a change could not be applied; syncMessage says why. |
 | `status.syncMessage` | string | Why it is not synced or not ready, in one line. |
 | `status.policyName` | string | The rendered policy, wxops-&lt;name&gt;. |

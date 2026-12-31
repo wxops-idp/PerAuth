@@ -8,12 +8,25 @@ Install the `crossplane` CLI v2.5.0, Docker, Go 1.26 or newer, and for the docs 
 curl -sL https://raw.githubusercontent.com/crossplane/cli/main/install.sh | XP_VERSION=v2.5.0 sh   # then move ./crossplane onto your PATH
 ```
 
+Install the hooks once, so a mistake fails here and not in CI:
+
+```bash
+pip install pre-commit && pre-commit install   # or: pipx install pre-commit
+```
+
+| When | What runs | About |
+|---|---|---|
+| each commit | unit tests, lint and format, the API reference, the Conventional Commit message | 5 seconds |
+| each push | the package build with `schemas/` up to date, known vulnerabilities | 1 minute |
+
+Each runs only when a file it checks has changed, and is the same `make` target CI runs. The first run is slower: it builds the tools.
+
 ## The change loop
 
 1. **Change an API** in `apis/<plural>/definition.yaml`, then `make build` to regenerate the Go bindings in `schemas/` (never edit those by hand), and `make reference`
    to regenerate its page's tables. Give every field a `description`: what it is, then `Written into:` where PerAuth puts it — `kubectl explain`, the Go
    bindings and the reference page all show it.
-   `pre-commit install` once, and each commit checks it; `make reference-check` runs the same check by hand.
+   `make reference-check` checks it.
 2. **Change behaviour** in `functions/<name>/`, with a unit test whose name states the behaviour. `make test`.
 3. **Try it**: `make run` builds everything and installs it on a local control plane; `make e2e` runs the end-to-end tests against it; `make stop`.
    The Kyverno and Dex tests skip unless `make kyverno` and `make dex` (OpenBao in dev mode, External Secrets Operator, Reloader, the dexidp chart) ran first.
@@ -60,6 +73,8 @@ and any change under `docs/` and `development-docs/`; commit everything else fir
 ## Commits and pull requests
 
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat(persona): …`, `fix(policy): …`, `docs: …`, `chore(ci): …`.
+- Dependabot opens one pull request a month with every Go module and GitHub Action update (`.github/dependabot.yml`). The tools pinned in the `Makefile`
+  and the workflows, and the `toolchain` line of each `go.mod`, are updated by hand.
 - One change per pull request. CI must be green: lint, known vulnerabilities, generated files up to date, unit tests, end-to-end tests.
 - A decision worth remembering becomes an ADR, and work spanning several pull requests an RFC, in [`development-docs/`](development-docs/README.md); both
   start as a GitHub issue.

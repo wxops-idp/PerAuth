@@ -135,6 +135,14 @@ func TestTheNamespaceSelectorScopesTheBindingAndEnvGateKeepsItsOwn(t *testing.T)
 	}
 }
 
+func TestOwnerSealAndEnvGateCoverSubresourcesSuchAsScale(t *testing.T) {
+	for _, tpl := range []v1alpha1.XPolicySpecTemplate{v1alpha1.XPolicySpecTemplateOwnerSeal, v1alpha1.XPolicySpecTemplateEnvGate} {
+		if rule := Render("p", policy(tpl), personas, now).Policy.Spec.MatchConstraints.ResourceRules[0]; rule.Resources[0] != "*/*" {
+			t.Errorf("%s: resources = %v; want */*, since * leaves out subresources", tpl, rule.Resources)
+		}
+	}
+}
+
 func TestAnOwnerMappingAddsTheMappedOwnerToTheCallersTeams(t *testing.T) {
 	r := Render("seal", policy(v1alpha1.XPolicySpecTemplateOwnerSeal), personas, now)
 	if v := variable(r, "teams"); !strings.Contains(v, "[['acme:payment-maintainers', 'payment']]") {

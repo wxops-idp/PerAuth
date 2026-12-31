@@ -19,6 +19,8 @@ const (
 	envLabel       = "wxops.cloud/environment"
 	protectedLabel = "wxops.cloud/protected"
 	messagePrefix  = "perauth: "
+
+	everything = "*/*" // every resource and its subresources; "*" alone leaves out subresources, such as deployments/scale
 )
 
 // perauthKinds are the wxops.cloud resources rbac-guard keeps for the platform team. Other projects in the group are not guarded here.
@@ -56,7 +58,7 @@ func Render(name string, spec v1alpha1.XPolicySpec, personas map[string]Persona,
 		}
 		p, ok := personas[*ref]
 		if !ok {
-			r.Problems = append(r.Problems, fmt.Sprintf("%s persona '%s' not found or not ready — %s", role, *ref, consequence))
+			r.Problems = append(r.Problems, fmt.Sprintf("%s persona '%s' not found — %s", role, *ref, consequence))
 		}
 		return p, ok
 	}
@@ -175,7 +177,7 @@ func ownerSeal(orgs []string, personas map[string]Persona, spec v1alpha1.XPolicy
 	}
 	return admissionv1.ValidatingAdmissionPolicySpec{
 		MatchConstraints: &admissionv1.MatchResources{
-			ResourceRules:        rules(op("CREATE", "UPDATE", "DELETE"), []string{"*"}, "*"),
+			ResourceRules:        rules(op("CREATE", "UPDATE", "DELETE"), []string{"*"}, everything),
 			ExcludeResourceRules: excludeRules(),
 		},
 		MatchConditions: []admissionv1.MatchCondition{notExcluded()},
@@ -184,6 +186,7 @@ func ownerSeal(orgs []string, personas map[string]Persona, spec v1alpha1.XPolicy
 	}
 }
 
+// protected cannot see a scale: a Scale carries none of its workload's labels. That is why deploy/roles.yaml grants no */scale.
 func protected() admissionv1.ValidatingAdmissionPolicySpec {
 	return admissionv1.ValidatingAdmissionPolicySpec{
 		MatchConstraints: &admissionv1.MatchResources{
@@ -228,7 +231,7 @@ func execGuard(orgs []string, personas map[string]Persona, trusted Persona, trus
 
 func envGate(trusted Persona, trustedName string, environments []string) admissionv1.ValidatingAdmissionPolicySpec {
 	namespaced := admissionv1.NamespacedScope
-	all := rules(op("CREATE", "UPDATE", "DELETE"), []string{"*"}, "*")
+	all := rules(op("CREATE", "UPDATE", "DELETE"), []string{"*"}, everything)
 	connect := rules(op("CONNECT"), []string{""}, "pods/exec", "pods/attach", "pods/portforward")
 	for i := range all {
 		all[i].Scope = &namespaced
