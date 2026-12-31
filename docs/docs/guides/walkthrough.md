@@ -18,7 +18,7 @@ become Kubernetes access, with a guardrail on top.
 
 ## What you need
 
-The [quick start]({{ site.baseurl }}{% link docs/getting-started/quick-start.md %}) requirements, plus `helm`, `jq`, `envsubst` (gettext), `curl` and a browser.
+The tools to [try PerAuth locally]({{ site.baseurl }}{% link docs/getting-started.md %}#try-it-locally), plus `helm`, `jq`, `envsubst` (gettext), `curl` and a browser.
 Everything is reached at `http://<name>.wxops.<IP>.nip.io`: [nip.io](https://nip.io) turns a name into the IP inside it, and Traefik routes it. It is
 plain HTTP — a local try, not production (see [Towards production](#towards-production)).
 

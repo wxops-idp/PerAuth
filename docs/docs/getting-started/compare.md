@@ -1,7 +1,7 @@
 ---
 title: How PerAuth compares
 parent: Getting started
-nav_order: 7
+nav_order: 5
 description: "PerAuth next to the stack you would build by hand — Dex, Pinniped, rbac-manager and Kyverno in Git — and how it handles pipelines, agents, short sessions and growth."
 ---
 
@@ -35,7 +35,7 @@ same facts — which teams exist, who may log in, what a team owns, who is exemp
 | Who may log in | the orgs and teams listed in Dex's connector | `XDexConnector` admits the teams `XScmConnection` discovered |
 | The Supervisor's Dex client secret | created in Dex's configuration, then copied into the Secret Pinniped reads | `XDexClient` generates it and delivers it in Pinniped's format; nobody copies it |
 | Which namespaces a team works in | one `RBACDefinition` per team, with a namespace selector for its label | `scope: owned` — every namespace whose `wxops.cloud/owner` is the team's name, new ones included |
-| Who a guardrail exempts | the same group names, repeated in each Kyverno policy | an `XPolicy` names a persona, and reads its members from the persona's status |
+| Who a guardrail exempts | the same group names, repeated in each Kyverno policy | an `XPolicy` names a persona, and reads its members from the persona |
 | A local user for a pipeline | a bcrypt hash written into Dex's configuration | `XDexStaticPassword`: the password generated in your secret store, delivered as a Secret, never in Git |
 | What the automation may grant | whatever the tool's own permissions allow | Crossplane may only `bind` PerAuth's six roles, and never writes a role |
 | Whether it worked | each tool's own status, in its own shape | `ready`, `synced` and `syncMessage` on every kind |
@@ -76,7 +76,7 @@ objects are out of its reach whatever its role says. Nothing is special-cased fo
 
 A session's credential lives about five minutes. Remove someone from a team on the Git host, and a new login carries the change within seconds; a
 session already open keeps the old groups until its credential is renewed — measured on kind in
-[production mode]({{ site.baseurl }}{% link docs/guides/production.md %}#5-taking-someone-out).
+[production mode]({{ site.baseurl }}{% link docs/guides/production.md %}#step-5-taking-someone-out).
 
 ### Growing with your teams
 
@@ -87,4 +87,4 @@ session already open keeps the old groups until its credential is renewed — me
 The limits are per resource and stated in the reference: a persona lists up to 64 teams, `XScmConnection` lists up to 500 teams per connection. PerAuth
 has been tested on the end-to-end suite's kind cluster; it has not been load-tested.
 
-Next: [Quick start]({{ site.baseurl }}{% link docs/getting-started/quick-start.md %}).
+Next: [your first persona]({{ site.baseurl }}{% link docs/getting-started.md %}#your-first-persona).

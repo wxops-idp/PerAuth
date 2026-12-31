@@ -71,7 +71,7 @@ to its answer.
 - [Personas and roles]({{ site.baseurl }}{% link docs/guides/personas.md %}) — how a persona becomes RoleBindings, and how the roles grow by aggregation.
 - [How PerAuth compares]({{ site.baseurl }}{% link docs/getting-started/compare.md %}) — next to Dex, Pinniped, rbac-manager and Kyverno built by hand.
 - [Policies in practice]({{ site.baseurl }}{% link docs/guides/policies.md %}) — what each guardrail stops, for whom, and when to use it.
-- [Quick start]({{ site.baseurl }}{% link docs/getting-started/quick-start.md %}) — build it, run it on kind, declare a first persona.
+- [Getting started]({{ site.baseurl }}{% link docs/getting-started.md %}) — try it on kind or install it on your cluster, then declare a first persona.
 - [Walkthrough]({{ site.baseurl }}{% link docs/guides/walkthrough.md %}) — one Gitea team through Dex, OpenBao and Kubernetes, on kind.
 - [Dex and Pinniped]({{ site.baseurl }}{% link docs/getting-started/dex-and-pinniped.md %}) — why the pair, the impersonation proxy, and how people, CI jobs and agents get in.
 - [Production mode]({{ site.baseurl }}{% link docs/guides/production.md %}) — real logins over HTTPS through Pinniped's impersonation proxy.
