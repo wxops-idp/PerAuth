@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/crossplane/function-sdk-go/errors"
@@ -68,10 +69,6 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 		if err := convert(r.Resource.Object, &p); err != nil {
 			response.Fatal(rsp, errors.Wrapf(err, "cannot read XPersona %s", r.Resource.GetName()))
 			return rsp, nil
-		}
-		// A persona that has not resolved its members yet would exempt or trust nobody: it counts as missing until it is ready.
-		if p.Status == nil || p.Status.Ready == nil || !*p.Status.Ready {
-			continue
 		}
 		personas[r.Resource.GetName()] = personaOf(p)
 	}
@@ -147,28 +144,28 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 	return rsp, nil
 }
 
-// personaOf reads what a policy needs from an XPersona: its resolved subjects, its environments and its owner mapping.
+// personaOf reads what a policy needs from an XPersona: its members, its environments and its owner mapping. It reads the spec, never the status:
+// Crossplane writes no status while one of the persona's bindings cannot be applied, and that must not change who is exempt.
 func personaOf(x v1alpha1.XPersona) Persona {
-	p := Persona{}
-	if x.Status != nil {
-		for _, s := range deref(x.Status.Subjects) {
-			switch str(s.Kind) {
-			case "Group":
-				p.Groups = append(p.Groups, str(s.Name))
-			case "User":
-				p.Users = append(p.Users, str(s.Name))
-			}
-		}
+	if x.Spec == nil {
+		return Persona{}
 	}
-	if x.Spec != nil {
-		p.Environments = deref(x.Spec.Environments)
-		if x.Spec.Members != nil {
-			for _, o := range deref(x.Spec.Members.Owners) {
-				p.Owners = append(p.Owners, [2]string{str(o.Team), str(o.Owner)})
-			}
+	p := Persona{Environments: deref(x.Spec.Environments)}
+	if m := x.Spec.Members; m != nil {
+		p.Groups = sortedUnique(deref(m.Teams), deref(m.Groups))
+		p.Users = sortedUnique(deref(m.Users))
+		for _, o := range deref(m.Owners) {
+			p.Owners = append(p.Owners, [2]string{str(o.Team), str(o.Owner)})
 		}
 	}
 	return p
+}
+
+// sortedUnique keeps a policy from changing when a persona's members are only reordered.
+func sortedUnique(lists ...[]string) []string {
+	all := slices.Concat(lists...)
+	slices.Sort(all)
+	return slices.Compact(all)
 }
 
 // summary is the first problem, and how many more there are.

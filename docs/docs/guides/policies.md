@@ -35,8 +35,8 @@ flowchart LR
 
 - **① An SCM user** is a caller with a group `<org>:<team>` of an org in `scmOrgs`, whose username does not start with `system:`. Controllers,
   Crossplane, Argo CD, External Secrets Operator and any other ServiceAccount are never checked — guardrails stop people, not the platform's machinery.
-- **② Exempt** are the members of `exemptPersonaRef`, and of `temporaryExemptPersonaRef` until its `until`. A persona that does not exist, or has not
-  resolved its members yet, exempts nobody: a policy fails stricter, never looser.
+- **② Exempt** are the members of `exemptPersonaRef`, and of `temporaryExemptPersonaRef` until its `until`. A persona that does not exist
+  exempts nobody: a policy fails stricter, never looser.
 - **③ The rule** is the template's, a reviewed CEL expression — below.
 - **④ The mode**: `Deny` refuses; `Warn` lets the request through and shows the caller a warning; `Audit` only records it in the API server's audit log.
 
@@ -46,8 +46,8 @@ What each template stops, and who it stops. "Own namespace" is one whose `wxops.
 
 | Template | Stops | On | A developer, own namespace | A developer, another team's namespace |
 |---|---|---|---|---|
-| `owner-seal` | writing an object whose owner is not one of the caller's teams | create, update, delete — every kind | ✅ writes | ❌ refused, even where a role allows it |
-| `protected` | changing or deleting an object labelled `wxops.cloud/protected: "true"` | update, delete — every kind | ❌ on protected objects | ❌ on protected objects |
+| `owner-seal` | writing an object whose owner is not one of the caller's teams | create, update, delete — every kind, `kubectl scale` included | ✅ writes | ❌ refused, even where a role allows it |
+| `protected` | changing or deleting an object labelled `wxops.cloud/protected: "true"` | update, delete — every kind, but [not `kubectl scale`]({{ site.baseurl }}{% link docs/reference/xpolicy.md %}#templates) | ❌ on protected objects | ❌ on protected objects |
 | `secret-guard` | writing Secrets by hand — they come from your secret store through External Secrets Operator | create, update, delete — Secrets | ❌ | ❌ |
 | `rbac-guard` | writing Roles and RoleBindings, and PerAuth's own kinds, by hand | create, update, delete — RBAC, `XPersona`, `XPolicy` | ❌ | ❌ |
 | `namespace-guard` | creating or deleting Namespaces, or changing their owner, tenant or environment label | create, update, delete — Namespaces | ❌ (other labels ✅) | ❌ |

@@ -83,12 +83,12 @@ labelled `wxops.cloud/tenant-namespace: "true"` and `wxops.cloud/owner: <team>` 
 
 ### The platform team is refused by a guardrail that exempts it
 
-**Symptom:** `status.syncMessage` reads *exempt persona 'platform' not found or not ready — nobody is exempt until it exists*.
+**Symptom:** `status.syncMessage` reads *exempt persona 'platform' not found — nobody is exempt until it exists*.
 
-**Cause:** a policy whose persona does not exist, or has not resolved its members yet, fails stricter: it exempts nobody. `env-gate` and `exec-guard`
+**Cause:** a policy whose persona does not exist fails stricter: it exempts nobody. `env-gate` and `exec-guard`
 let nobody through in the same case.
 
-**Fix:** create the persona or fix its name; the policy loosens by itself once the persona is ready.
+**Fix:** create the persona or fix its name; the policy loosens by itself once the persona exists.
 
 ### A request is refused, and you do not know by what
 

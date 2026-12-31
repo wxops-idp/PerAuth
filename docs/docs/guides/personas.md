@@ -51,7 +51,7 @@ aggregationRule:
 | Role | Built from | Gives |
 |---|---|---|
 | `wxops:persona-viewers` | `view` | read most things in the namespace — no Secrets |
-| `wxops:persona-developers` | `view` + `persona-write-workloads` | also create, change and delete Deployments, StatefulSets, Jobs, CronJobs, Services, ConfigMaps, PersistentVolumeClaims, Ingresses, autoscalers and disruption budgets; delete a Pod to restart it. No Secrets, ServiceAccounts, Roles or RoleBindings |
+| `wxops:persona-developers` | `view` + `persona-write-workloads` | also create, change and delete Deployments, StatefulSets, Jobs, CronJobs, Services, ConfigMaps, PersistentVolumeClaims, Ingresses, autoscalers and disruption budgets; delete a Pod to restart it. Replicas are changed in the workload (`kubectl edit`, `apply`), not with `kubectl scale`, which [`protected`]({{ site.baseurl }}{% link docs/reference/xpolicy.md %}#templates) cannot see. No Secrets, ServiceAccounts, Roles or RoleBindings |
 | `wxops:persona-owners` | developers + `persona-connect` | also `exec`, `attach` and `port-forward` into running Pods — narrowed further by the `exec-guard` policy |
 | `wxops:persona-platform` | `admin` | Kubernetes' namespace admin, Secrets and RoleBindings included — for the platform team |
 | `wxops:platform-view` | `platform-read` | read every `wxops.cloud` resource, cluster-wide |

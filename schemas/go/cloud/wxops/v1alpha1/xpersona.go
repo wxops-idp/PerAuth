@@ -301,7 +301,7 @@ type XPersonaStatus struct {
 	// SubjectCount How many subjects the members resolved to.
 	SubjectCount *int `json:"subjectCount,omitempty"`
 
-	// Subjects The resolved RBAC subjects, read by XPolicy's personaRef and exemptions.
+	// Subjects The RBAC subjects its members resolved to.
 	Subjects *[]XPersonaStatusSubjectsItem `json:"subjects,omitempty"`
 
 	// SyncMessage Why it is not synced or not ready, in one line.

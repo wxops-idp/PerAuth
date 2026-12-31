@@ -46,6 +46,23 @@ spec:
   environments: [prod]
   members: {users: [bob]}
 ---
+# Its binding can never be applied; it is exempt all the same.
+apiVersion: wxops.cloud/v1alpha1
+kind: XPersona
+metadata: {name: sbx-stuck}
+spec:
+  description: Exempt, with a binding in a namespace that does not exist
+  members:
+    teams: ["acme:stuck"]
+    owners: [{team: "acme:stuck", owner: team-a}]
+  bindings: [{role: wxops:persona-platform, scope: namespaces, namespaces: [sbx-missing]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: sbx-stuck, namespace: sbx-a}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: admin}
+subjects: [{apiGroup: rbac.authorization.k8s.io, kind: Group, name: "acme:stuck"}]
+---
 apiVersion: v1
 kind: ConfigMap
 metadata: {name: guarded, namespace: sbx-a, labels: {wxops.cloud/owner: team-a, wxops.cloud/protected: "true"}}
@@ -66,6 +83,28 @@ apiVersion: v1
 kind: ServiceAccount
 metadata: {name: b-runner, namespace: sbx-a, labels: {wxops.cloud/owner: team-b}}
 ---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: scaled, namespace: sbx-a}
+spec: {replicas: 0, selector: {matchLabels: {app: x}}, template: {metadata: {labels: {app: x}}, spec: {containers: [{name: c, image: nginx}]}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: scaled, namespace: sbx-b}
+spec: {replicas: 0, selector: {matchLabels: {app: x}}, template: {metadata: {labels: {app: x}}, spec: {containers: [{name: c, image: nginx}]}}}
+---
+# Test-only: both teams may scale, which no PerAuth role grants, so a policy is what stops them.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: sbx-scaler}
+rules: [{apiGroups: [apps], resources: [deployments/scale], verbs: [update, patch]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: sbx-scaler}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: sbx-scaler}
+subjects: [{apiGroup: rbac.authorization.k8s.io, kind: Group, name: "acme:team-a"}, {apiGroup: rbac.authorization.k8s.io, kind: Group, name: "acme:team-b"}]
+---
 # Test-only: team-b may write Namespaces, so namespace-guard is what stops it.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -82,7 +121,7 @@ subjects: [{apiGroup: rbac.authorization.k8s.io, kind: Group, name: "acme:team-b
 // The guardrails every engine runs; the kyverno engine adds owner-stamp and sa-guard.
 var sharedPolicies = map[string]string{
 	"sbx-owner-seal":      "{template: owner-seal, scmOrgs: [acme], exemptPersonaRef: {name: sbx-platform}}",
-	"sbx-secret-guard":    "{template: secret-guard, scmOrgs: [acme]}",
+	"sbx-secret-guard":    "{template: secret-guard, scmOrgs: [acme], exemptPersonaRef: {name: sbx-stuck}}",
 	"sbx-protected":       "{template: protected, scmOrgs: [acme], exemptPersonaRef: {name: sbx-platform}}",
 	"sbx-rbac-guard":      "{template: rbac-guard, scmOrgs: [acme]}",
 	"sbx-namespace-guard": "{template: namespace-guard, scmOrgs: [acme], exemptPersonaRef: {name: sbx-platform}}",
@@ -99,6 +138,7 @@ var (
 	dan   = []string{"--as=dan", "--as-group=acme:team-b"}
 	carol = []string{"--as=carol", "--as-group=acme:team-a-ops"}
 	paula = []string{"--as=paula", "--as-group=acme:platform"}
+	stan  = []string{"--as=stan", "--as-group=acme:stuck"}
 	admin = []string{}
 )
 
@@ -174,7 +214,8 @@ var sharedRows = []row{
 	{"owner-seal: the platform persona is exempt", paula, "", []string{"create", "configmap", "p1", "-n", "sbx-b"}, "allow"},
 	{"owner-seal: a non-SCM user is never checked", admin, "", []string{"create", "configmap", "x1", "-n", "sbx-b"}, "allow"},
 	{"secret-guard: a team cannot write Secrets — RBAC refuses first", alice, "", []string{"create", "secret", "generic", "s1", "-n", "sbx-a", "--from-literal=k=v"}, "rbac"},
-	{"secret-guard: the platform persona may, but the policy names no exemption", paula, "", []string{"create", "secret", "generic", "s2", "-n", "sbx-a", "--from-literal=k=v"}, "policy"},
+	{"secret-guard: the platform persona may, but the policy does not exempt it", paula, "", []string{"create", "secret", "generic", "s2", "-n", "sbx-a", "--from-literal=k=v"}, "policy"},
+	{"secret-guard: a persona whose binding cannot be applied is still exempt", stan, "", []string{"create", "secret", "generic", "s3", "-n", "sbx-a", "--from-literal=k=v"}, "allow"},
 	{"protected: alice cannot change a protected object her team owns", alice, "", []string{"label", "configmap", "guarded", "-n", "sbx-a", "note=alice", "--overwrite"}, "policy"},
 	{"protected: the platform persona may", paula, "", []string{"label", "configmap", "guarded", "-n", "sbx-a", "note=paula", "--overwrite"}, "allow"},
 	{"rbac-guard: even admin-in-namespace may not write RoleBindings by hand", paula, "", []string{"create", "rolebinding", "rb", "-n", "sbx-a", "--clusterrole=view", "--group=acme:team-a"}, "policy"},
@@ -182,6 +223,10 @@ var sharedRows = []row{
 	{"namespace-guard: bob may add an unrelated label", bob, "", []string{"label", "namespace", "sbx-b", "note=bob", "--overwrite"}, "allow"},
 	{"env-gate: dan, team-b but not trusted with prod, cannot write in prod", dan, "", []string{"create", "configmap", "d1", "-n", "sbx-b"}, "policy"},
 	{"env-gate: bob, trusted with prod, may", bob, "", []string{"create", "configmap", "b1", "-n", "sbx-b"}, "allow"},
+	{"owner-seal: alice scales a workload in the namespace her team owns", alice, "", []string{"scale", "deployment", "scaled", "-n", "sbx-a", "--replicas=1"}, "allow"},
+	{"owner-seal: bob cannot scale team-a's workload", bob, "", []string{"scale", "deployment", "scaled", "-n", "sbx-a", "--replicas=1"}, "policy"},
+	{"env-gate: dan cannot scale a workload in prod", dan, "", []string{"scale", "deployment", "scaled", "-n", "sbx-b", "--replicas=1"}, "policy"},
+	{"env-gate: bob, trusted with prod, may", bob, "", []string{"scale", "deployment", "scaled", "-n", "sbx-b", "--replicas=1"}, "allow"},
 }
 
 func deployment(sa string) string {
@@ -208,8 +253,8 @@ func run(t *testing.T, rows []row) {
 func TestXPolicyGuardrails(t *testing.T) {
 	apply(t, policySandbox)
 	t.Cleanup(func() {
-		_ = exec.Command("kubectl", "delete", "xpersona", "sbx-teams", "sbx-platform", "sbx-prod", "--wait").Run()
-		_ = exec.Command("kubectl", "delete", "clusterrolebinding,clusterrole", "sbx-namespace-editor", "--ignore-not-found").Run()
+		_ = exec.Command("kubectl", "delete", "xpersona", "sbx-teams", "sbx-platform", "sbx-prod", "sbx-stuck", "--wait").Run()
+		_ = exec.Command("kubectl", "delete", "clusterrolebinding,clusterrole", "sbx-namespace-editor", "sbx-scaler", "--ignore-not-found").Run()
 		_ = exec.Command("kubectl", "delete", "namespace", "sbx-a", "sbx-b", "--wait", "--timeout=2m").Run()
 	})
 	for _, p := range []string{"sbx-teams", "sbx-platform", "sbx-prod"} {

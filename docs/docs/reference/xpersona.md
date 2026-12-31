@@ -109,7 +109,7 @@ Roles: `wxops:persona-viewers`, `wxops:persona-developers`, `wxops:persona-owner
 | `status.syncMessage` | string | Why it is not synced or not ready, in one line. |
 | `status.subjectCount` | integer | How many subjects the members resolved to. |
 | `status.bindingCount` | integer | How many RoleBindings and ClusterRoleBindings it made. |
-| `status.subjects` | []object | The resolved RBAC subjects, read by XPolicy's personaRef and exemptions. |
+| `status.subjects` | []object | The RBAC subjects its members resolved to. |
 | `status.subjects[].kind` | string | Group, User or ServiceAccount. |
 | `status.subjects[].name` | string | The group, user or ServiceAccount name. |
 | `status.subjects[].namespace` | string | A ServiceAccount's namespace. |

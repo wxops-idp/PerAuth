@@ -78,8 +78,8 @@ spec:
                       minLength: 1
                       maxLength: 253
                       description: >-
-                        The XPersona's name. Written into: the policy, as the groups and users in its status.subjects. Until it is ready, nobody
-                        is let through.
+                        The XPersona's name. Written into: the policy, as its members' groups and users. Until it exists,
+                        nobody is let through.
                 environments:
                   type: array
                   description: >-
@@ -97,8 +97,8 @@ spec:
                       minLength: 1
                       maxLength: 253
                       description: >-
-                        The XPersona's name. Written into: the policy's match conditions, which skip its status.subjects. Until it is ready,
-                        nobody is exempt.
+                        The XPersona's name. Written into: the policy's match conditions, which skip its members. Until it exists, nobody
+                        is exempt.
                 temporaryExemptPersonaRef:
                   type: object
                   description: An XPersona the policy does not apply to until a given time, for a planned change.
@@ -153,7 +153,7 @@ spec:
               type: object
               properties:
                 created: {type: boolean, description: 'The policy and its binding exist.'}
-                ready: {type: boolean, description: 'The policy is in force, and every persona it names was found and ready.'}
+                ready: {type: boolean, description: 'The policy is in force, and every persona it names was found.'}
                 synced: {type: boolean, description: 'False when a persona it names is missing or a change could not be applied; syncMessage says why.'}
                 syncMessage: {type: string, description: 'Why it is not synced or not ready, in one line.'}
                 policyName: {type: string, description: 'The rendered policy, wxops-<name>.'}
