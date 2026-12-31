@@ -1,4 +1,4 @@
-# golangci-lint for every Go module (make lint): the standard linters, plus gosec and misspell. gosec skips tests: they run kubectl and name
+# golangci-lint for every Go module (make lint): the standard linters, plus gosec, misspell and gofmt. gosec skips tests: they run kubectl and name
 # secrets on purpose.
 version: "2"
 linters:
@@ -9,5 +9,8 @@ linters:
     rules:
       - path: _test\.go
         linters: [gosec]
+formatters:
+  enable:
+    - gofmt
 run:
   build-tags: [e2e]

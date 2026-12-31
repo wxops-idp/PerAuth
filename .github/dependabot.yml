@@ -1,0 +1,14 @@
+# One pull request a month with every update. A fixed vulnerability does not wait for it, once Dependabot security updates are on in the repository's settings.
+version: 2
+multi-ecosystem-groups:
+  monthly:
+    schedule: {interval: monthly}
+updates:
+  - package-ecosystem: gomod
+    directories: ["/functions/*", "/tests"]   # not schemas/go: make build generates it
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: monthly

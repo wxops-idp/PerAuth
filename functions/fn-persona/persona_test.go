@@ -11,8 +11,12 @@ import (
 
 func ptr[T any](v T) *T { return &v }
 
-func group(n string) rbacv1.Subject { return rbacv1.Subject{Kind: "Group", Name: n, APIGroup: rbacv1.GroupName} }
-func user(n string) rbacv1.Subject  { return rbacv1.Subject{Kind: "User", Name: n, APIGroup: rbacv1.GroupName} }
+func group(n string) rbacv1.Subject {
+	return rbacv1.Subject{Kind: "Group", Name: n, APIGroup: rbacv1.GroupName}
+}
+func user(n string) rbacv1.Subject {
+	return rbacv1.Subject{Kind: "User", Name: n, APIGroup: rbacv1.GroupName}
+}
 
 func binding(role string, scope v1alpha1.XPersonaSpecBindingsItemScope, ns ...string) v1alpha1.XPersonaSpecBindingsItem {
 	b := v1alpha1.XPersonaSpecBindingsItem{Role: ptr(v1alpha1.XPersonaSpecBindingsItemRole(role)), Scope: ptr(scope)}

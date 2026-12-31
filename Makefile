@@ -25,6 +25,10 @@ PINNIPED_CHART_VERSION     ?= 0.2.0
 CLOUD_PROVIDER_KIND_IMAGE ?= registry.k8s.io/cloud-provider-kind/cloud-controller-manager:v0.12.0
 TRAEFIK_CHART_VERSION     ?= 43.0.0
 
+# The Go checks, the same in CI and in the pre-commit hooks: go run fetches and caches them.
+GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+GOVULNCHECK   ?= go run golang.org/x/vuln/cmd/govulncheck@v1.10.0
+
 FUNCTIONS   := $(wildcard functions/*/go.mod)
 DEFINITIONS := $(wildcard apis/*/definition.yaml)
 MODULES     := $(FUNCTIONS) $(wildcard tests/go.mod)
@@ -122,19 +126,20 @@ domain: ## print the walkthrough's nip.io domain, from Traefik's LoadBalancer IP
 	@until ip=$$(kubectl get svc -n traefik traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}') && [ -n "$$ip" ]; do sleep 3; done; \
 		echo "wxops.$$(echo $$ip | tr . -).nip.io"
 
+# -count=1: Go would reuse a cached result after a change to deploy/ or apis/, which the tests read from outside their module.
 test: ## unit tests of every function
-	@for m in $(FUNCTIONS); do (cd $$(dirname $$m) && go test ./...) || exit 1; done
+	@for m in $(FUNCTIONS); do (cd $$(dirname $$m) && go test -count=1 ./...) || exit 1; done
 
 lint: ## golangci-lint on every Go module (.golangci.yml)
-	@for m in $(MODULES); do echo "$$(dirname $$m)"; (cd $$(dirname $$m) && golangci-lint run ./...) || exit 1; done
+	@fail=0; for m in $(MODULES); do echo "$$(dirname $$m)"; (cd $$(dirname $$m) && $(GOLANGCI_LINT) run ./...) || fail=1; done; exit $$fail
 
 vuln: ## govulncheck on every Go module: known vulnerabilities in the code paths actually called
-	@for m in $(MODULES); do echo "$$(dirname $$m)"; (cd $$(dirname $$m) && govulncheck -tags e2e ./...) || exit 1; done
+	@fail=0; for m in $(MODULES); do echo "$$(dirname $$m)"; (cd $$(dirname $$m) && $(GOVULNCHECK) -tags e2e ./...) || fail=1; done; exit $$fail
 
 coverage: ## unit tests with coverage, per function and in total; writes _output/coverage/ and a shields.io badge (coverage.json)
 	@mkdir -p _output/coverage
 	@for m in $(FUNCTIONS); do d=$$(dirname $$m); \
-		(cd $$d && go test -coverprofile=$(CURDIR)/_output/coverage/$$(basename $$d).out ./... >/dev/null) || exit 1; done
+		(cd $$d && go test -count=1 -coverprofile=$(CURDIR)/_output/coverage/$$(basename $$d).out ./... >/dev/null) || exit 1; done
 	@awk 'FNR == 1 { next } { n = FILENAME; sub(/.*\//, "", n); sub(/\.out$$/, "", n); s[n] += $$2; t += $$2; if ($$3 > 0) { c[n] += $$2; d += $$2 } } \
 		END { for (n in s) printf "%-12s %5.1f%%\n", n, 100 * c[n] / s[n]; pct = 100 * d / t; printf "%-12s %5.1f%%\n", "total", pct; \
 		color = pct >= 80 ? "brightgreen" : pct >= 60 ? "yellow" : "red"; \
